@@ -345,8 +345,8 @@ function showRank(){
   if(place<0)return;
   $("endRank").textContent=`第 ${place+1} 名`;
   const me=list[place];let t="";
-  if(place>0){const d=list[place-1].correct-me.correct;t=d>0?`只差第 ${place} 名 ${d} 題`:`和第 ${place} 名答對一樣多，差在正確率`}
-  else if(list.length>1){const d=me.correct-list[1].correct;t=d>0?`領先第 2 名 ${d} 題`:"和第 2 名答對一樣多，贏在正確率"}
+  if(place>0){const d=list[place-1].correct-me.correct;t=d>0?`只差第 ${place} 名 ${d} 題`:`和第 ${place} 名答對一樣多，對方先達成`}
+  else if(list.length>1){const d=me.correct-list[1].correct;t=d>0?`領先第 2 名 ${d} 題`:"和第 2 名答對一樣多，你先達成"}
   else t="你是第一個上榜的人";
   $("endGap").textContent=t;
 }
@@ -512,8 +512,8 @@ function endGame(save){
 $("againBtn").addEventListener("click",startGame);
 $("homeBtn").addEventListener("click",()=>{show("scrStart");syncStart();$("nameIn").select()});
 
-/* ---------- 排行榜：先比答對題數，再比正確率 ---------- */
-function sortBoard(l){l.sort((a,b)=>b.correct-a.correct||b.acc-a.acc||a.ts-b.ts)}
+/* ---------- 排行榜：只比答對題數；題數一樣時，先達成的人排前面 ---------- */
+function sortBoard(l){l.sort((a,b)=>b.correct-a.correct||a.ts-b.ts)}
 function renderBoard(box,title,meId){
   const list=listFor(boardKey());
   title.innerHTML="";
