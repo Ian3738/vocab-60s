@@ -54,6 +54,7 @@ input[type=text]{width:100%;font:inherit;font-size:21px;padding:12px 14px;border
 input[type=text]:focus{box-shadow:0 0 0 3px var(--acc)}
 .seg{display:grid;gap:8px}
 .seg.c3{grid-template-columns:repeat(3,1fr)}
+.seg.c2{grid-template-columns:repeat(2,1fr)}
 .seg button{font:inherit;border:2px solid var(--ink);background:#fff;border-radius:12px;padding:10px 4px;cursor:pointer;color:var(--ink);text-align:center}
 .seg button b{display:block;font-size:19px}
 .seg.tight button b{font-size:16px}
@@ -170,9 +171,8 @@ body.playing main{padding-bottom:30px}
           <label class="f">選擇單字範圍</label>
           <div class="seg c3" id="levelSeg"></div>
           <label class="f">選擇題目方式</label>
-          <div class="seg c3 tight" id="modeSeg">
-            <button type="button" data-v="mix" aria-pressed="true"><b>混合出題</b><span>兩種都考</span></button>
-            <button type="button" data-v="en" aria-pressed="false"><b>英文選中文</b><span>apple → 蘋果</span></button>
+          <div class="seg c2" id="modeSeg">
+            <button type="button" data-v="en" aria-pressed="true"><b>英文選中文</b><span>apple → 蘋果</span></button>
             <button type="button" data-v="zh" aria-pressed="false"><b>中文選英文</b><span>蘋果 → apple</span></button>
           </div>
           <p class="todo" id="todoNote" hidden></p>
@@ -259,7 +259,7 @@ const DATA=/*DATA*/;
 const LEVELS=[["300","300 字","基礎"],["600","600 字","進階"],["1200","1200 字","挑戰"]];
 const SECONDS=60, KEEP=50;
 const $=id=>document.getElementById(id);
-const S={level:"300",mode:"mix",name:"",sound:true};
+const S={level:"300",mode:"en",name:"",sound:true};
 let G=null, lastId=null;
 
 /* ---------- 小工具 ---------- */
@@ -321,7 +321,7 @@ async function flush(){
   }finally{flushing=false;refreshBoards()}
 }
 window.addEventListener("online",flush);
-const modeName=m=>m==="mix"?"混合出題":m==="en"?"英文選中文":"中文選英文";
+const modeName=m=>m==="en"?"英文選中文":"中文選英文";
 function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));document.body.classList.toggle("playing",id==="scrPlay");window.scrollTo(0,0)}
 
 /* ---------- 月夜場景（原創插畫，全部用行內 SVG 畫） ---------- */
@@ -466,7 +466,7 @@ function buildStart(){
   $("modeSeg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.mode=b.dataset.v;syncStart()});
   const saved=store("vocab60:prefs")||{};
   if(DATA[saved.level])S.level=saved.level;
-  if(["mix","en","zh"].includes(saved.mode))S.mode=saved.mode;
+  if(["en","zh"].includes(saved.mode))S.mode=saved.mode;
   if(saved.sound===false)S.sound=false;
   $("nameIn").value=saved.name||"";
   syncStart();syncSound();
@@ -541,7 +541,7 @@ function nextQ(){
   }
   if(!w){G.asked.clear();shuffle(G.deck);G.pos=0;w=G.deck[G.pos++]}   /* 整個範圍都出完了才會重來 */
   G.asked.add(w[0]);
-  const qi=S.mode==="mix"?rand(2):S.mode==="en"?0:1;
+  const qi=S.mode==="en"?0:1;
   const opts=makeOpts(w,G.pool);
   G.cur={w,opts,ai:1-qi};
   if(S.mode!=="zh")for(let k=0;k<3;k++){const nx=G.deck[G.pos+k];if(nx)loadVoice(nx[0])}
@@ -637,7 +637,7 @@ function endGame(save){
    不計時、不算分、不影響排行榜；選到對的才換題；這裡又答錯的字會排到後面再出一次，直到第一次就選對。 */
 let P=null,P0=[];
 function startDrill(){
-  const one=S.mode==="en"?[0]:S.mode==="zh"?[1]:[0,1];   /* 混合出題：每個字兩種方向各練一次 */
+  const one=[S.mode==="en"?0:1];
   const queue=[];one.forEach(qi=>shuffle(P0.slice()).forEach(w=>queue.push({w,qi})));
   P={queue,pool:DATA[S.level],cur:null,lock:false};
   document.body.classList.add("drill");if(S.sound)unlockVoice();
