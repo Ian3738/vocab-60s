@@ -15,14 +15,15 @@
 html,body{margin:0;min-height:100%}
 body{
   font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
-  color:var(--ink);background:linear-gradient(#12304D,#2B6480) fixed #12304D;
+  color:var(--ink);background:#123A55;
   display:flex;flex-direction:column;min-height:100vh;
 }
 .en{font-family:"Avenir Next","Nunito","Trebuchet MS","Helvetica Neue",Arial,sans-serif}
 .hand{font-family:"Hannotate TC","HanziPen TC","Kaiti TC","PingFang TC",sans-serif}
 #scene{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 #scene .sc{position:absolute;inset:0;transition:opacity .35s}
-#scene svg{width:100%;height:100%;display:block}
+#scene .sc{background:url(bg.jpg) 82% 100%/cover no-repeat}
+#scene .quiet::after{content:"";position:absolute;inset:0;background:rgba(12,36,60,.62)}
 #scene .quiet{opacity:0}
 body.playing #scene .full{opacity:0}
 body.playing #scene .quiet{opacity:1}
@@ -353,122 +354,8 @@ const modeName=m=>m==="en"?"英文選中文":"中文選英文";
 function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));document.body.classList.toggle("playing",id==="scrPlay");window.scrollTo(0,0)}
 
 /* ---------- 月夜場景（原創插畫，全部用行內 SVG 畫） ---------- */
-function rng(seed){let s=seed;return()=>(s=(s*16807)%2147483647)/2147483647}
-function starPath(x,y,r){let p="";for(let i=0;i<10;i++){const a=Math.PI/5*i-Math.PI/2,q=i%2?r*0.45:r;p+=(i?"L":"M")+(x+Math.cos(a)*q).toFixed(1)+" "+(y+Math.sin(a)*q).toFixed(1)}return p+"Z"}
-/* 手繪感：線條都帶一點歪斜；水彩感：先鋪一層稍微錯開、半透明的顏色，讓顏色暈出墨線 */
-const INK="#1B2B3A";
-const f1=n=>n.toFixed(1);
-function house(r,x,base,w,h,pal,far){
-  const j=a=>(r()-0.5)*2*a, lean=j(far?3:6), y=base-h;
-  const ax=x+j(2),bx=x+w+j(2),cx=x+w+lean+j(2),dx=x+lean+j(2),ty=y+j(3),ty2=y+j(3);
-  const wall=pal.walls[Math.floor(r()*pal.walls.length)],roofC=pal.roofs[Math.floor(r()*pal.roofs.length)];
-  const kind=Math.floor(r()*4),rh=14+r()*26;let o="",roof="",topY=Math.min(ty,ty2);
-  const body=`M${f1(ax)} ${base}L${f1(dx)} ${f1(ty)}L${f1(cx)} ${f1(ty2)}L${f1(bx)} ${base}Z`;
-  o+=`<path d="${body}" fill="${wall}" opacity=".45" transform="translate(${f1(3+j(2))} ${f1(-2+j(2))})"/>`;
-  o+=`<path d="${body}" fill="${wall}"/>`;
-  if(!far&&r()<0.75)o+=`<path d="${body}" fill="url(#pt${Math.floor(r()*3)})" opacity=".5"/>`;
-  o+=`<path d="M${f1(bx-w*0.22)} ${base}L${f1(cx-w*0.22)} ${f1(ty2)}L${f1(cx)} ${f1(ty2)}L${f1(bx)} ${base}Z" fill="#0B1E2E" opacity=".16"/>`;
-  o+=`<path d="${body}" fill="none" stroke="${INK}" stroke-width="${far?1.2:1.9}" stroke-linejoin="round"/>`;
-  if(kind===0){const px=(dx+cx)/2+j(w*0.18);topY=ty-rh-8;roof=`M${f1(dx-7)} ${f1(ty+2)}L${f1(px)} ${f1(topY)}L${f1(cx+7)} ${f1(ty2+2)}Z`}
-  else if(kind===1){topY=ty-rh;roof=`M${f1(dx-6)} ${f1(ty+2)}L${f1(dx+2)} ${f1(ty-rh*0.5)}L${f1(cx+4)} ${f1(ty2-rh)}L${f1(cx+7)} ${f1(ty2+2)}Z`}
-  else if(kind===2){topY=ty-rh;roof=`M${f1(dx-5)} ${f1(ty+2)}Q${f1((dx+cx)/2)} ${f1(ty-rh*2.1)} ${f1(cx+5)} ${f1(ty2+2)}Z`}
-  else{topY=ty-9;roof=`M${f1(dx-5)} ${f1(ty+2)}L${f1(dx-3)} ${f1(ty-9)}L${f1(cx+4)} ${f1(ty2-8)}L${f1(cx+5)} ${f1(ty2+2)}Z`}
-  o+=`<path d="${roof}" fill="${roofC}" opacity=".5" transform="translate(${f1(2+j(2))} ${f1(-2)})"/><path d="${roof}" fill="${roofC}" stroke="${INK}" stroke-width="${far?1.2:1.9}" stroke-linejoin="round"/>`;
-  if(!far&&kind!==2)for(let k=1;k<4;k++)o+=`<path d="M${f1(dx+(cx-dx)*k/4+j(2))} ${f1(ty-2)}l${f1(j(3))} ${f1(-rh*0.45)}" stroke="${INK}" stroke-width=".8" opacity=".5"/>`;
-  if(r()<0.4){const chx=dx+(cx-dx)*(0.2+r()*0.6);o+=`<path d="M${f1(chx)} ${f1(ty-4)}v${f1(-20-rh*0.4)}h10v${f1(18+rh*0.4)}" fill="${wall}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`;
-    if(!far&&r()<0.6)o+=`<path d="M${f1(chx+5)} ${f1(ty-28-rh*0.4)}q-12 -12 2 -22q14 -10 0 -22" fill="none" stroke="#FFFAF0" stroke-width="2.2" stroke-linecap="round" opacity=".45"/>`}
-  /* 窗：大小、形狀都不太一樣，有的亮著 */
-  const cols=Math.max(1,Math.floor(w/(far?24:30))),rows=Math.max(1,Math.floor((h-26)/(far?26:34)));
-  for(let i=0;i<cols;i++)for(let k=0;k<rows;k++){
-    if(r()<0.12)continue;
-    const fy=(k+0.5)/rows,wx=ax+(dx-ax)*(1-fy)*0+lean*(1-(18+k*(h-26)/rows)/h)+ (i+0.5)*w/cols-6+j(2),wy=y+16+k*(h-26)/rows+j(3);
-    const ww=(far?8:11)+r()*4,wh=(far?11:15)+r()*6,on=r()<pal.lit,fill=on?pal.glow[Math.floor(r()*pal.glow.length)]:pal.dark;
-    const arch=r()<0.35;
-    o+=arch?`<path d="M${f1(wx)} ${f1(wy+wh)}v${f1(-wh+ww/2)}a${f1(ww/2)} ${f1(ww/2)} 0 0 1 ${f1(ww)} 0v${f1(wh-ww/2)}Z" fill="${fill}" stroke="${INK}" stroke-width="1.1"/>`
-           :`<rect x="${f1(wx)}" y="${f1(wy)}" width="${f1(ww)}" height="${f1(wh)}" rx="1.5" fill="${fill}" stroke="${INK}" stroke-width="1.1" transform="rotate(${f1(j(3))} ${f1(wx+ww/2)} ${f1(wy+wh/2)})"/>`;
-    if(!far&&on)o+=`<path d="M${f1(wx+ww/2)} ${f1(wy+(arch?ww/2-1:0))}v${f1(wh-(arch?ww/2-1:0))}M${f1(wx)} ${f1(wy+wh*0.55)}h${f1(ww)}" stroke="${INK}" stroke-width=".8" opacity=".7"/>`;
-    r();
-  }
-  if(!far&&h>70&&r()<0.5){const dxx=ax+w*(0.3+r()*0.4);o+=`<path d="M${f1(dxx)} ${base}v-16a7 7 0 0 1 14 0v16Z" fill="${roofC}" stroke="${INK}" stroke-width="1.3"/>`}
-  return {svg:o,top:{x:(dx+cx)/2,y:kind===3?Math.min(ty,ty2)-9:topY,flat:kind===3,lx:dx,rx:cx}};
-}
-function row(seed,base,hMin,hMax,pal,far,op){
-  const r=rng(seed);let x=-30,out=`<g opacity="${op}">`,tops=[];
-  while(x<1030){const w=(far?46:56)+r()*(far?50:64),h=hMin+r()*(hMax-hMin);const b=house(r,x,base,w,h,pal,far);out+=b.svg;tops.push(b.top);x+=w-(2+r()*6)}
-  return {svg:out+"</g>",tops};
-}
-function tree(x,base,h,c){return `<path d="M${x} ${base}q-3 ${-h*0.5} 1 ${-h}" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="${x+4}" cy="${base-h-3}" r="${h*0.34}" fill="${c}" opacity=".5"/><circle cx="${x+1}" cy="${base-h}" r="${h*0.34}" fill="${c}" stroke="${INK}" stroke-width="1.6"/><circle cx="${x-4}" cy="${base-h-4}" r="2" fill="#FFFAF0" opacity=".7"/><circle cx="${x+6}" cy="${base-h+5}" r="1.6" fill="#FFFAF0" opacity=".7"/><circle cx="${x+3}" cy="${base-h-9}" r="1.4" fill="#FFFAF0" opacity=".7"/>`}
-/* 場景：深藍色拼布般的夜空、開滿小花的草坡、坡上的小屋；一扇亮著燈的窗飄在空中，
-   草地上的小孩抬頭看，英文字母像蒲公英一樣從花叢裡飄起來。全部原創、用行內 SVG 畫。 */
-const PAL_HILL={walls:["#F6E7C8","#D8674C","#2E7C80","#F1C9B2","#5A93B8"],roofs:["#C9553D","#1E5B66","#2B4A73","#F6E7C8"],glow:["#FFE9A8","#FFF4CF"],dark:"#132B40",lit:0.7};
-const FLOWERS=["#FFFFFF","#FFE36E","#FF9EB8","#FFB347","#7FC8F8","#F25C54","#FFF3B0","#F7A6D0"];
-function hillY(x,base,amp,ph,k){return base-amp*Math.sin(x*k+ph)-amp*0.35*Math.sin(x*k*2.3+ph*1.7)}
-function hillPath(base,amp,ph,k){let d=`M-10 760L-10 ${f1(hillY(-10,base,amp,ph,k))}`;for(let x=10;x<=1010;x+=20)d+=`L${x} ${f1(hillY(x,base,amp,ph,k))}`;return d+"L1010 760Z"}
-function meadow(r,n,base,amp,ph,k,yMax,sMin,sMax){
-  let o="";
-  for(let i=0;i<n;i++){
-    const x=r()*1000,top=hillY(x,base,amp,ph,k)+5,t=Math.pow(r(),0.8),y=top+t*(yMax-top);if(y<top)continue;
-    const z=sMin+(sMax-sMin)*t*(0.6+r()*0.6),c=FLOWERS[Math.floor(r()*FLOWERS.length)];
-    o+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(z)}" fill="${c}"/>`;
-    if(z>2.4&&r()<0.5)o+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(z*0.4)}" fill="${c==="#FFE36E"||c==="#FFF3B0"?"#F25C54":"#FFE36E"}"/>`;
-  }
-  return o;
-}
-function grass(r,n,base,amp,ph,k,yMax){let o="";for(let i=0;i<n;i++){const x=r()*1000,top=hillY(x,base,amp,ph,k)+3,y=top+r()*(yMax-top);o+=`M${f1(x)} ${f1(y)}l${f1((r()-0.5)*5)} ${f1(-5-r()*6)}`}return `<path d="${o}" stroke="#0F3A2E" stroke-width="1.1" stroke-linecap="round" opacity=".55" fill="none"/>`}
-function sceneSvg(quiet){
-  const k=quiet?"q":"f",r=rng(7);
-  let s=`<svg viewBox="0 0 1000 750" preserveAspectRatio="xMidYMax slice"><defs>
-<linearGradient id="sky${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0F2A47"/><stop offset=".5" stop-color="#1F5173"/><stop offset=".85" stop-color="#3F7F96"/><stop offset="1" stop-color="#8FBFC0"/></linearGradient>
-<radialGradient id="glow${k}"><stop offset="0" stop-color="#FFF6DC" stop-opacity=".65"/><stop offset="1" stop-color="#FFF6DC" stop-opacity="0"/></radialGradient>
-<pattern id="pt0" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.1" fill="#FFFAF0" opacity=".55"/></pattern>
-<pattern id="pt1" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(6)"><path d="M0 0V8" stroke="#FFFAF0" stroke-width="1.6" opacity=".4"/></pattern>
-<pattern id="pt2" width="14" height="8" patternUnits="userSpaceOnUse"><path d="M0 4H14M4 0V4M11 4V8" stroke="#3A2420" stroke-width=".8" opacity=".35"/></pattern>
-</defs><rect y="-500" width="1000" height="1250" fill="url(#sky${k})"/>`;
-  /* 天空：像拼布一樣一塊一塊、深淺不同的紅與橘，每一塊都有點歪 */
-  const tones=["#0B2238","#17456A","#2B6E8E","#3F8FA6","#123A5E","#5AA6B8","#1C5A7A","#0E3050"];
-  for(let gy=-1;gy<8;gy++)for(let gx=-1;gx<14;gx++){
-    const x=gx*78+(gy%2?39:0)+(r()-0.5)*14,y=gy*74-40+(r()-0.5)*12,w=70+r()*22,h=64+r()*20,j=()=>f1((r()-0.5)*12);
-    s+=`<path d="M${f1(x)} ${f1(y)}l${f1(w)} ${j()}l${j()} ${f1(h)}l${f1(-w)} ${j()}Z" fill="${tones[Math.floor(r()*tones.length)]}" opacity="${f1((quiet?0.5:1)*(0.16+r()*0.26)*(1-gy*0.07))}"/>`;
-  }
-  /* 筆觸：一些淡淡的橫向短筆 */
-  for(let i=0;i<70;i++){const x=r()*1000,y=r()*520;s+=`<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(14+r()*34)}" ry="${f1(2+r()*4)}" fill="${r()<0.5?"#BFE0E6":"#081B2E"}" opacity="${f1(0.06+r()*0.09)}" transform="rotate(${f1((r()-0.5)*14)} ${f1(x)} ${f1(y)})"/>`}
-  if(quiet){
-    s+=`<path d="${hillPath(718,16,1.2,0.011)}" fill="#2F8560"/><path d="${hillPath(718,16,1.2,0.011)}" fill="#1F6048" opacity=".35" transform="translate(0 18)"/>`;
-    return s+grass(r,150,718,16,1.2,0.011,750)+`<g opacity=".9">${meadow(r,230,718,16,1.2,0.011,752,1.4,3.6)}</g></svg>`;
-  }
-  /* 星星：小點、手繪小十字和幾顆大的 */
-  for(let i=0;i<70;i++){const sx=r()*1000,sy=r()*470,z=0.8+r()*1.5;s+=r()<0.25?`<path d="M${f1(sx-4)} ${f1(sy)}h8M${f1(sx)} ${f1(sy-4)}v8" stroke="#FFFAF0" stroke-width="1.2" stroke-linecap="round" opacity="${f1(0.5+r()*0.4)}"/>`:`<circle cx="${f1(sx)}" cy="${f1(sy)}" r="${f1(z)}" fill="#FFFAF0" opacity="${f1(0.45+r()*0.5)}"/>`}
-  [[150,110,8],[690,90,7],[930,380,6],[60,330,6],[560,130,6]].forEach(a=>s+=`<path d="${starPath(a[0],a[1],a[2])}" fill="#FFF6DC" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>`);
-  /* 月亮 */
-  s+=`<circle cx="800" cy="170" r="250" fill="url(#glow${k})"/><circle cx="805" cy="165" r="118" fill="#FFE9B8" opacity=".5"/><path d="M800 54c64 -2 118 50 116 116c-2 64 -52 116 -118 115c-64 -1 -115 -52 -114 -118c1 -62 52 -112 116 -113Z" fill="#FFF6DC" stroke="${INK}" stroke-width="1.8"/><circle cx="760" cy="138" r="17" fill="#F3DDB0" opacity=".7"/><circle cx="838" cy="208" r="25" fill="#F3DDB0" opacity=".6"/><circle cx="822" cy="118" r="9" fill="#F3DDB0" opacity=".7"/><circle cx="772" cy="222" r="7" fill="#F3DDB0" opacity=".6"/>`;
-  /* 三層草坡：越近越亮，開滿小花 */
-  const H=[[560,34,0.4,0.0075,"#1D5A4C","#143F37"],[625,30,2.1,0.0092,"#27745A","#1D5A4C"],[690,24,4.0,0.0105,"#35906A","#27745A"]];
-  H.forEach((h,i)=>{
-    s+=`<path d="${hillPath(h[0],h[1],h[2],h[3])}" fill="${h[4]}" opacity=".5" transform="translate(0 -4)"/><path d="${hillPath(h[0],h[1],h[2],h[3])}" fill="${h[4]}"/>`;
-    for(let b=0;b<7;b++)s+=`<ellipse cx="${f1(r()*1000)}" cy="${f1(h[0]+20+r()*70)}" rx="${f1(70+r()*90)}" ry="${f1(14+r()*18)}" fill="${h[5]}" opacity=".28"/>`;
-    if(i===0){
-      /* 遠坡上的幾間小屋和樹 */
-      const hr=rng(31);[[120,46,58],[205,40,44],[430,50,62],[900,44,52]].forEach(p=>{const b=house(hr,p[0],hillY(p[0]+p[1]/2,h[0],h[1],h[2],h[3])+6,p[1],p[2],PAL_HILL,true);s+=b.svg});
-      [[60,52],[300,60],[520,46],[965,56]].forEach(t=>s+=tree(t[0],hillY(t[0],h[0],h[1],h[2],h[3])+4,t[1],"#2E7C68"));
-    }
-    s+=grass(r,[90,130,170][i],h[0],h[1],h[2],h[3],[660,720,760][i]);
-    s+=meadow(r,[150,300,520][i],h[0],h[1],h[2],h[3],[650,715,765][i],[1,1.3,1.8][i],[2.2,3.2,4.6][i]);
-  });
-  /* 草地上的小孩（白衣、藍圍巾）和黑貓 */
-  const x=560,y=hillY(560,690,24,4.0,0.0105)+16;
-  s+=`<g stroke="${INK}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M${x-4} ${f1(y)}v-11M${x+4} ${f1(y)}v-11"/><path d="M${x-10} ${f1(y-11)}L${x} ${f1(y-36)}L${x+10} ${f1(y-11)}Z" fill="#FFFAF0"/><circle cx="${x}" cy="${f1(y-43)}" r="7.5" fill="#FFE3D0"/><path d="M${x-7.5} ${f1(y-45)}q7.5 -11 15 0" fill="#1B2B3A"/><path d="M${x-7} ${f1(y-36)}h14l15 -7l-3 8l-13 4Z" fill="#E4513F"/><path d="M${x+5} ${f1(y-29)}l13 -13"/></g>`;
-  const cx=640,cy=hillY(640,690,24,4.0,0.0105)+20;
-  s+=`<g fill="#0B1622"><ellipse cx="${cx}" cy="${f1(cy-8)}" rx="11" ry="8"/><circle cx="${cx-9}" cy="${f1(cy-17)}" r="6"/><path d="M${cx-14} ${f1(cy-20)}l1 -8l5 4ZM${cx-8} ${f1(cy-23)}l4 -7l3 7Z"/><path d="M${cx+10} ${f1(cy-7)}q13 -3 9 -19" fill="none" stroke="#0B1622" stroke-width="2.8" stroke-linecap="round"/></g>`;
-  /* 從花叢飄起來的英文字母 */
-  const L=[["a",470,560,-14,30],["B",395,470,10,38],["c",520,430,-8,28],["D",330,360,16,34],["e",455,330,-18,30],["F",560,300,8,32],["g",250,270,-10,36],["H",400,230,12,28],["i",505,200,-6,30],["J",300,170,14,30]];
-  s+=`<path d="M${x-40} ${f1(y-30)}C440 520 520 380 420 300S340 200 300 150" fill="none" stroke="#FFFAF0" stroke-width="1.6" stroke-dasharray="2 10" stroke-linecap="round" opacity=".7"/>`;
-  L.forEach(l=>s+=`<text x="${l[1]}" y="${l[2]}" font-size="${l[4]}" font-weight="800" font-family="'Avenir Next','Trebuchet MS',Arial,sans-serif" fill="#FFF6DC" stroke="${INK}" stroke-width="1" paint-order="stroke" opacity=".92" transform="rotate(${l[3]} ${l[1]} ${l[2]})">${l[0]}</text>`);
-  /* 奇事：一扇裝著夜空的窗，飄在紅色的天空裡 */
-  s+=`<path d="M${x+20} ${f1(y-46)}C${x+50} 520 600 380 636 300" fill="none" stroke="#FFFAF0" stroke-width="1.8" stroke-dasharray="2 9" stroke-linecap="round" opacity=".85"/>`;
-  s+=`<g transform="translate(640 236) rotate(-12)"><circle r="130" fill="url(#glow${k})" opacity=".6"/><path d="M-50 -60q50 -5 100 1q3 60 -1 120q-50 4 -99 -1q-4 -60 0 -120Z" fill="#FFE9A8" opacity=".5" transform="translate(5 -4)"/><path d="M-50 -60q50 -5 100 1q3 60 -1 120q-50 4 -99 -1q-4 -60 0 -120Z" fill="#FFEFC2" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -61q2 60 -1 121M-51 0q51 -3 100 1" fill="none" stroke="${INK}" stroke-width="2.3"/><path d="M-50 -60q28 22 0 60" fill="#E4513F" stroke="${INK}" stroke-width="1.5"/><path d="M50 -59q-28 22 1 59" fill="#E4513F" stroke="${INK}" stroke-width="1.5"/><path d="M-60 62q60 4 120 0" fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/><path d="M-20 66v9q0 6 8 6h24q8 0 8 -6v-9" fill="#C9553D" stroke="${INK}" stroke-width="1.5"/><path d="M-6 66q-4 -14 2 -18M6 66q6 -12 0 -20" fill="none" stroke="#3F8376" stroke-width="2.4" stroke-linecap="round"/></g>`;
-  return s+"</svg>";
-}
-function buildScene(){$("scene").innerHTML=`<div class="sc full">${sceneSvg(false)}</div><div class="sc quiet">${sceneSvg(true)}</div>`}
+/* 背景是一張手繪風的插畫（bg.jpg）。作答畫面用同一張圖，蓋上一層深色，避免干擾看題 */
+function buildScene(){$("scene").innerHTML='<div class="sc full"></div><div class="sc quiet"></div>'}
 /* 名次與「差幾題」 */
 function showRank(){
   const list=listFor(boardKey()),place=list.findIndex(r=>String(r.name).trim()===lastName);
