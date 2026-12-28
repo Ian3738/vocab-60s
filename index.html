@@ -381,7 +381,7 @@ function loadVoice(w){
     .then(b=>URL.createObjectURL(b)).catch(()=>{voiceUrl.delete(k);return null}));
   return voiceUrl.get(k);
 }
-function stopVoice(){voiceSeq++;try{voiceEl.pause()}catch(e){}try{voiceSrc&&voiceSrc.stop()}catch(e){}voiceSrc=null}
+function stopVoice(){voiceSeq++;try{if(!voiceEl.src.startsWith("data:"))voiceEl.pause()}catch(e){}try{voiceSrc&&voiceSrc.stop()}catch(e){}voiceSrc=null}
 /* 共用播放器被瀏覽器擋下時，改走另一條路播放 */
 function speakFallback(url,my){
   fetch(url).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>getAc().decodeAudioData(b,ok,no))).then(buf=>{
