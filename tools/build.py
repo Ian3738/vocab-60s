@@ -1,0 +1,42 @@
+import json,re,sys
+S,dst=sys.argv[1],sys.argv[2]
+d=json.load(open(f'{S}/words.json',encoding='utf8'))
+def fix(lst,m):
+    return [m.get(e,(e,z)) if e in m else (e,z) for e,z in lst]
+# 300
+a=[]
+for e,z in d['300']:
+    if e.startswith('CD'): e,z='CD','CD 唱片'
+    if e=='he is/she is': z='他是／她是'
+    a.append((e,z))
+assert len(a)==300
+seen=set();a=[x for x in a if not (x in seen or seen.add(x))]
+# 600：補上換行與 T 恤那四筆
+b={i+1:None for i in range(600)}
+import re as _r
+txt=open(f'{S}/600.txt',encoding='utf8').read()
+pat=_r.compile(r"(?<![\w（(])(\d{1,3})\.?[ \t]+([A-Za-z][A-Za-z .'/’\-]*?)[ \t]+([^\x00-\x7f][^ \t\n]*(?: ?[^\x00-\x7f\s][^ \t\n]*)*)")
+for m in pat.finditer(txt): b[int(m.group(1))]=(m.group(2).strip(),m.group(3).strip())
+b[128]=('department store','百貨公司'); b[161]=('elementary school','小學'); b[397]=('police officer','警察'); b[548]=('T-shirt','T 恤')
+assert all(b.values()) and len(b)==600
+b=[(e.replace('’',"'"),z) for e,z in (b[i] for i in range(1,601))]
+# 1200：括號裡的變化形不出題，只留主要寫法
+c=[]
+for e,z in d['1200']:
+    e=re.sub(r'\s*\(.*\)\s*$','',e).strip()
+    if e=='may': z='可以、可能'
+    if e=='May': z='五月'
+    if e=='Miss': z='小姐'
+    if e=='miss': z='想念、錯過'
+    c.append((e,z))
+assert len(c)==1211
+out={'300':a,'600':b,'1200':c}
+for k,v in out.items():
+    assert all(e and z for e,z in v),k
+    es=[e for e,_ in v]; print(k,len(v),'重複英文',sorted({e for e in es if es.count(e)>1}))
+html=open(f'{S}/template.html',encoding='utf8').read()
+assert '/*DATA*/' in html
+html=html.replace('/*DATA*/',json.dumps(out,ensure_ascii=False,separators=(',',':')))
+open(dst,'w',encoding='utf8').write(html); print('ok',len(html))
+print([x for x in c if x[0] in('be','I','may','May','Miss','miss','a/an','good-bye')])
+print(b[127],b[160],b[396],b[547], a[60], a[268])
