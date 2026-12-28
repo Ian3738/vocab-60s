@@ -15,7 +15,7 @@
 html,body{margin:0;min-height:100%}
 body{
   font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
-  color:var(--ink);background:linear-gradient(var(--sky1),var(--sky2)) fixed var(--sky1);
+  color:var(--ink);background:linear-gradient(#12304D,#2B6480) fixed #12304D;
   display:flex;flex-direction:column;min-height:100vh;
 }
 .en{font-family:"Avenir Next","Nunito","Trebuchet MS","Helvetica Neue",Arial,sans-serif}
@@ -167,7 +167,7 @@ body.playing main{padding-bottom:30px}
 <body>
 <div id="scene" aria-hidden="true"></div>
 <header>
-  <div class="brand"><h1 class="hand">單字 60 秒挑戰</h1><p>今晚，誰能點亮最多星星？</p></div>
+  <div class="brand"><h1 class="hand">單字 60 秒挑戰</h1></div>
   <div class="top"><span class="net" id="net">連線中</span><button class="ghost" id="soundBtn" aria-pressed="true">音效：開</button></div>
 </header>
 
@@ -355,33 +355,89 @@ function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.to
 /* ---------- 月夜場景（原創插畫，全部用行內 SVG 畫） ---------- */
 function rng(seed){let s=seed;return()=>(s=(s*16807)%2147483647)/2147483647}
 function starPath(x,y,r){let p="";for(let i=0;i<10;i++){const a=Math.PI/5*i-Math.PI/2,q=i%2?r*0.45:r;p+=(i?"L":"M")+(x+Math.cos(a)*q).toFixed(1)+" "+(y+Math.sin(a)*q).toFixed(1)}return p+"Z"}
-function skyline(seed,base,hMin,hMax,op,lit){
-  const r=rng(seed),wash=["#0F2A42","#16364F","#1D4460","#12314A"];let x=-20,out="",tops=[];
-  while(x<1020){
-    const w=54+r()*70,h=hMin+r()*(hMax-hMin),y=base-h,c=wash[Math.floor(r()*wash.length)],gable=r()<0.45;
-    out+=`<g opacity="${op}">`+(gable?`<path d="M${x} ${base}V${y+22}L${x+w/2} ${y}L${x+w} ${y+22}V${base}Z" fill="${c}" stroke="#142B40" stroke-width="1.6" stroke-linejoin="round"/>`:`<path d="M${x} ${base}V${y}H${x+w}V${base}Z" fill="${c}" stroke="#142B40" stroke-width="1.6"/>`);
-    out+=`<rect x="${x+5}" y="${y+26}" width="${w-2}" height="${h-20}" fill="#2B5876" opacity=".18"/>`;
-    for(let k=0;k<4;k++)out+=`<path d="M${x+w-4} ${y+34+k*9}l-10 12" stroke="#142B40" stroke-width="0.8" opacity=".45"/>`;
-    const cols=Math.max(2,Math.floor(w/22)),rows=Math.floor((h-40)/24);
-    for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const on=r()<lit;out+=`<rect x="${(x+10+i*((w-20)/cols)).toFixed(1)}" y="${(y+36+j*24).toFixed(1)}" width="10" height="13" fill="${on?"#FFE3B8":"#0B2135"}" stroke="#142B40" stroke-width="0.9"/>`}
-    if(r()<0.3)out+=`<path d="M${x+w*0.7} ${y+(gable?12:0)}v-22h9v${gable?18:22}" fill="${c}" stroke="#142B40" stroke-width="1.4"/>`;
-    out+="</g>";tops.push({x:x+w/2,y,gable});x+=w-2;}
-  return {svg:out,tops};
+/* 手繪感：線條都帶一點歪斜；水彩感：先鋪一層稍微錯開、半透明的顏色，讓顏色暈出墨線 */
+const INK="#1B2B3A";
+const f1=n=>n.toFixed(1);
+function house(r,x,base,w,h,pal,far){
+  const j=a=>(r()-0.5)*2*a, lean=j(far?3:6), y=base-h;
+  const ax=x+j(2),bx=x+w+j(2),cx=x+w+lean+j(2),dx=x+lean+j(2),ty=y+j(3),ty2=y+j(3);
+  const wall=pal.walls[Math.floor(r()*pal.walls.length)],roofC=pal.roofs[Math.floor(r()*pal.roofs.length)];
+  const kind=Math.floor(r()*4),rh=14+r()*26;let o="",roof="",topY=Math.min(ty,ty2);
+  const body=`M${f1(ax)} ${base}L${f1(dx)} ${f1(ty)}L${f1(cx)} ${f1(ty2)}L${f1(bx)} ${base}Z`;
+  o+=`<path d="${body}" fill="${wall}" opacity=".45" transform="translate(${f1(3+j(2))} ${f1(-2+j(2))})"/>`;
+  o+=`<path d="${body}" fill="${wall}"/>`;
+  if(!far&&r()<0.75)o+=`<path d="${body}" fill="url(#pt${Math.floor(r()*3)})" opacity=".5"/>`;
+  o+=`<path d="M${f1(bx-w*0.22)} ${base}L${f1(cx-w*0.22)} ${f1(ty2)}L${f1(cx)} ${f1(ty2)}L${f1(bx)} ${base}Z" fill="#0B1E2E" opacity=".16"/>`;
+  o+=`<path d="${body}" fill="none" stroke="${INK}" stroke-width="${far?1.2:1.9}" stroke-linejoin="round"/>`;
+  if(kind===0){const px=(dx+cx)/2+j(w*0.18);topY=ty-rh-8;roof=`M${f1(dx-7)} ${f1(ty+2)}L${f1(px)} ${f1(topY)}L${f1(cx+7)} ${f1(ty2+2)}Z`}
+  else if(kind===1){topY=ty-rh;roof=`M${f1(dx-6)} ${f1(ty+2)}L${f1(dx+2)} ${f1(ty-rh*0.5)}L${f1(cx+4)} ${f1(ty2-rh)}L${f1(cx+7)} ${f1(ty2+2)}Z`}
+  else if(kind===2){topY=ty-rh;roof=`M${f1(dx-5)} ${f1(ty+2)}Q${f1((dx+cx)/2)} ${f1(ty-rh*2.1)} ${f1(cx+5)} ${f1(ty2+2)}Z`}
+  else{topY=ty-9;roof=`M${f1(dx-5)} ${f1(ty+2)}L${f1(dx-3)} ${f1(ty-9)}L${f1(cx+4)} ${f1(ty2-8)}L${f1(cx+5)} ${f1(ty2+2)}Z`}
+  o+=`<path d="${roof}" fill="${roofC}" opacity=".5" transform="translate(${f1(2+j(2))} ${f1(-2)})"/><path d="${roof}" fill="${roofC}" stroke="${INK}" stroke-width="${far?1.2:1.9}" stroke-linejoin="round"/>`;
+  if(!far&&kind!==2)for(let k=1;k<4;k++)o+=`<path d="M${f1(dx+(cx-dx)*k/4+j(2))} ${f1(ty-2)}l${f1(j(3))} ${f1(-rh*0.45)}" stroke="${INK}" stroke-width=".8" opacity=".5"/>`;
+  if(r()<0.4){const chx=dx+(cx-dx)*(0.2+r()*0.6);o+=`<path d="M${f1(chx)} ${f1(ty-4)}v${f1(-20-rh*0.4)}h10v${f1(18+rh*0.4)}" fill="${wall}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`;
+    if(!far&&r()<0.6)o+=`<path d="M${f1(chx+5)} ${f1(ty-28-rh*0.4)}q-12 -12 2 -22q14 -10 0 -22" fill="none" stroke="#FFFAF0" stroke-width="2.2" stroke-linecap="round" opacity=".45"/>`}
+  /* 窗：大小、形狀都不太一樣，有的亮著 */
+  const cols=Math.max(1,Math.floor(w/(far?24:30))),rows=Math.max(1,Math.floor((h-26)/(far?26:34)));
+  for(let i=0;i<cols;i++)for(let k=0;k<rows;k++){
+    if(r()<0.12)continue;
+    const fy=(k+0.5)/rows,wx=ax+(dx-ax)*(1-fy)*0+lean*(1-(18+k*(h-26)/rows)/h)+ (i+0.5)*w/cols-6+j(2),wy=y+16+k*(h-26)/rows+j(3);
+    const ww=(far?8:11)+r()*4,wh=(far?11:15)+r()*6,on=r()<pal.lit,fill=on?pal.glow[Math.floor(r()*pal.glow.length)]:pal.dark;
+    const arch=r()<0.35;
+    o+=arch?`<path d="M${f1(wx)} ${f1(wy+wh)}v${f1(-wh+ww/2)}a${f1(ww/2)} ${f1(ww/2)} 0 0 1 ${f1(ww)} 0v${f1(wh-ww/2)}Z" fill="${fill}" stroke="${INK}" stroke-width="1.1"/>`
+           :`<rect x="${f1(wx)}" y="${f1(wy)}" width="${f1(ww)}" height="${f1(wh)}" rx="1.5" fill="${fill}" stroke="${INK}" stroke-width="1.1" transform="rotate(${f1(j(3))} ${f1(wx+ww/2)} ${f1(wy+wh/2)})"/>`;
+    if(!far&&on)o+=`<path d="M${f1(wx+ww/2)} ${f1(wy+(arch?ww/2-1:0))}v${f1(wh-(arch?ww/2-1:0))}M${f1(wx)} ${f1(wy+wh*0.55)}h${f1(ww)}" stroke="${INK}" stroke-width=".8" opacity=".7"/>`;
+    r();
+  }
+  if(!far&&h>70&&r()<0.5){const dxx=ax+w*(0.3+r()*0.4);o+=`<path d="M${f1(dxx)} ${base}v-16a7 7 0 0 1 14 0v16Z" fill="${roofC}" stroke="${INK}" stroke-width="1.3"/>`}
+  return {svg:o,top:{x:(dx+cx)/2,y:kind===3?Math.min(ty,ty2)-9:topY,flat:kind===3,lx:dx,rx:cx}};
 }
+function row(seed,base,hMin,hMax,pal,far,op){
+  const r=rng(seed);let x=-30,out=`<g opacity="${op}">`,tops=[];
+  while(x<1030){const w=(far?46:56)+r()*(far?50:64),h=hMin+r()*(hMax-hMin);const b=house(r,x,base,w,h,pal,far);out+=b.svg;tops.push(b.top);x+=w-(2+r()*6)}
+  return {svg:out+"</g>",tops};
+}
+function tree(x,base,h,c){return `<path d="M${x} ${base}q-3 ${-h*0.5} 1 ${-h}" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="${x+4}" cy="${base-h-3}" r="${h*0.34}" fill="${c}" opacity=".5"/><circle cx="${x+1}" cy="${base-h}" r="${h*0.34}" fill="${c}" stroke="${INK}" stroke-width="1.6"/><circle cx="${x-4}" cy="${base-h-4}" r="2" fill="#FFFAF0" opacity=".7"/><circle cx="${x+6}" cy="${base-h+5}" r="1.6" fill="#FFFAF0" opacity=".7"/><circle cx="${x+3}" cy="${base-h-9}" r="1.4" fill="#FFFAF0" opacity=".7"/>`}
+const PAL_FRONT={walls:["#2E7C80","#D8674C","#F1C9B2","#3D6694","#7FB3A2","#F6E7C8","#C94F5A","#5A93B8"],roofs:["#C9553D","#1E5B66","#F6E7C8","#2B4A73","#E58E6B","#3F8376"],glow:["#FFE9A8","#FFDDB0","#FFF4CF"],dark:"#132B40",lit:0.62};
+const PAL_BACK={walls:["#255A73","#2C6680","#1F4F68","#356F86","#2A5F6E"],roofs:["#1B455C","#3A7890","#16405A"],glow:["#FFE9A8","#F6D9A6"],dark:"#10283C",lit:0.38};
 function sceneSvg(quiet){
   const k=quiet?"q":"f";
-  let s=`<svg viewBox="0 0 1000 750" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="sky${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#183854"/><stop offset="1" stop-color="#557F99"/></linearGradient><radialGradient id="glow${k}"><stop offset="0" stop-color="#FFF6DC" stop-opacity=".55"/><stop offset="1" stop-color="#FFF6DC" stop-opacity="0"/></radialGradient></defs><rect y="-400" width="1000" height="1150" fill="url(#sky${k})"/>`;
-  [[180,140,260,"#2E6A86",.25],[760,420,300,"#0F2A42",.25],[520,80,200,"#3F86A0",.18]].forEach(b=>s+=`<ellipse cx="${b[0]}" cy="${b[1]}" rx="${b[2]}" ry="${b[2]*0.6}" fill="${b[3]}" opacity="${quiet?b[4]*0.5:b[4]}"/>`);
-  if(quiet)return s+skyline(11,790,60,120,0.5,0.25).svg+"</svg>";
-  s+=`<circle cx="800" cy="170" r="260" fill="url(#glow${k})"/><circle cx="800" cy="170" r="118" fill="#FFF6DC" stroke="#142B40" stroke-width="1.6"/><circle cx="762" cy="140" r="16" fill="#F3E6C2" opacity=".6"/><circle cx="836" cy="206" r="24" fill="#F3E6C2" opacity=".5"/><circle cx="820" cy="120" r="9" fill="#F3E6C2" opacity=".6"/>`;
-  const r=rng(5);for(let i=0;i<46;i++)s+=`<circle cx="${(r()*1000).toFixed(0)}" cy="${(r()*430).toFixed(0)}" r="${(0.8+r()*1.4).toFixed(1)}" fill="#FFFAF0" opacity="${(0.5+r()*0.5).toFixed(2)}"/>`;
-  const back=skyline(3,760,170,300,0.75,0.3),front=skyline(8,790,90,190,1,0.42);
-  s+=back.svg+front.svg;
-  const p=front.tops.filter(q=>!q.gable&&q.x>490&&q.x<640)[0]||front.tops[7],x=p.x,y=p.y;
-  s+=`<g stroke="#142B40" stroke-width="1.6" stroke-linecap="round" fill="none"><path d="M${x-3} ${y}V${y-8}M${x+3} ${y}V${y-8}"/><path d="M${x-6} ${y-8}L${x} ${y-22}L${x+6} ${y-8}Z" fill="#FF967A"/><circle cx="${x}" cy="${y-27}" r="5" fill="#FFE9DA"/><path d="M${x-5} ${y-29}q5 -7 10 0" fill="#142B40"/><path d="M${x+3} ${y-18}l9 -9"/></g>`;
-  s+=`<path d="M${x+14} ${y-34}C${x+60} ${y-140} 560 330 628 262" fill="none" stroke="#FFFAF0" stroke-width="1.6" stroke-dasharray="2 9" stroke-linecap="round" opacity=".8"/>`;
-  s+=`<g transform="translate(640 236) rotate(-14)"><circle r="120" fill="url(#glow${k})" opacity=".5"/><rect x="-46" y="-56" width="92" height="112" rx="5" fill="#FFE9BF" stroke="#142B40" stroke-width="2.4"/><path d="M0 -56V56M-46 0H46" stroke="#142B40" stroke-width="2.2"/><path d="M-46 -56q22 20 0 56" fill="#FF967A" stroke="#142B40" stroke-width="1.4"/><path d="M46 -56q-22 20 0 56" fill="#FF967A" stroke="#142B40" stroke-width="1.4"/><path d="M-54 56h108" stroke="#142B40" stroke-width="3" stroke-linecap="round"/></g>`;
-  [[560,150,9],[470,250,6],[690,110,7],[905,330,6]].forEach(a=>s+=`<path d="${starPath(a[0],a[1],a[2])}" fill="#FFFAF0" stroke="#142B40" stroke-width="1.2" stroke-linejoin="round"/>`);
+  let s=`<svg viewBox="0 0 1000 750" preserveAspectRatio="xMidYMax slice"><defs>
+<linearGradient id="sky${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12304D"/><stop offset=".55" stop-color="#2B6480"/><stop offset=".82" stop-color="#5E93A0"/><stop offset="1" stop-color="#E9B79E"/></linearGradient>
+<radialGradient id="glow${k}"><stop offset="0" stop-color="#FFF6DC" stop-opacity=".6"/><stop offset="1" stop-color="#FFF6DC" stop-opacity="0"/></radialGradient>
+<pattern id="pt0" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.1" fill="#FFFAF0" opacity=".55"/></pattern>
+<pattern id="pt1" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(6)"><path d="M0 0V8" stroke="#FFFAF0" stroke-width="1.6" opacity=".4"/></pattern>
+<pattern id="pt2" width="14" height="8" patternUnits="userSpaceOnUse"><path d="M0 4H14M4 0V4M11 4V8" stroke="#10283C" stroke-width=".8" opacity=".35"/></pattern>
+</defs><rect y="-500" width="1000" height="1250" fill="url(#sky${k})"/>`;
+  /* 水彩暈染 */
+  [[160,120,300,150,"#3C86A0",.28],[720,380,360,170,"#0F2A45",.3],[480,60,260,90,"#5BA3B4",.16],[250,470,340,120,"#F2C4A8",.18],[860,560,300,110,"#F6D6B8",.2],[90,330,200,120,"#16405F",.25]]
+    .forEach(b=>s+=`<ellipse cx="${b[0]}" cy="${b[1]}" rx="${b[2]}" ry="${b[3]}" fill="${b[4]}" opacity="${quiet?b[5]*0.6:b[5]}"/>`);
+  if(quiet){return s+row(21,800,50,110,PAL_FRONT,false,0.55).svg+"</svg>"}
+  /* 月亮與薄雲 */
+  s+=`<circle cx="800" cy="170" r="270" fill="url(#glow${k})"/><circle cx="804" cy="166" r="120" fill="#FFF1C9" opacity=".5"/><path d="M800 52c66 -2 120 50 118 118c-2 66 -54 118 -120 117c-66 -1 -117 -54 -116 -120c1 -64 54 -114 118 -115Z" fill="#FFF6DC" stroke="${INK}" stroke-width="1.8"/><circle cx="760" cy="138" r="17" fill="#F2E3BA" opacity=".7"/><circle cx="838" cy="208" r="25" fill="#F2E3BA" opacity=".6"/><circle cx="822" cy="118" r="9" fill="#F2E3BA" opacity=".7"/><circle cx="772" cy="222" r="7" fill="#F2E3BA" opacity=".6"/>`;
+  [[610,330,150,13],[905,300,120,11],[250,210,170,12],[80,120,120,10]].forEach(c=>s+=`<path d="M${c[0]-c[2]} ${c[1]}q${c[2]*0.5} ${-c[3]*1.6} ${c[2]} ${-c[3]*0.2}q${c[2]*0.5} ${-c[3]*1.2} ${c[2]} ${c[3]*0.4}q${-c[2]*0.6} ${c[3]*1.3} ${-c[2]} ${c[3]*0.2}q${-c[2]*0.5} ${c[3]} ${-c[2]} ${-c[3]*0.4}Z" fill="#FFFAF0" opacity=".16"/>`);
+  /* 星星：小點和手繪的小十字 */
+  const r=rng(5);
+  for(let i=0;i<60;i++){const x=r()*1000,y=r()*440,z=0.8+r()*1.5;s+=r()<0.25?`<path d="M${f1(x-4)} ${f1(y)}h8M${f1(x)} ${f1(y-4)}v8" stroke="#FFFAF0" stroke-width="1.2" stroke-linecap="round" opacity="${f1(0.5+r()*0.4)}"/>`:`<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(z)}" fill="#FFFAF0" opacity="${f1(0.45+r()*0.5)}"/>`}
+  [[560,150,9],[470,250,6],[690,110,7],[330,90,7],[150,260,6]].forEach(a=>s+=`<path d="${starPath(a[0],a[1],a[2])}" fill="#FFF6DC" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>`);
+  /* 遠山、遠屋、樹、近屋 */
+  s+=`<path d="M-20 640q150 -90 330 -40q160 -70 330 -10q170 -80 380 10V760H-20Z" fill="#1C4B63" opacity=".8"/><path d="M-20 640q150 -90 330 -40q160 -70 330 -10q170 -80 380 10V760H-20Z" fill="url(#pt0)" opacity=".25"/>`;
+  const back=row(3,770,150,290,PAL_BACK,true,0.9),front=row(8,800,80,190,PAL_FRONT,false,1);
+  s+=back.svg;
+  [[70,60,"#6FAF9A"],[330,74,"#3F8376"],[575,56,"#7FB3A2"],[845,70,"#4E9484"]].forEach(t=>s+=tree(t[0],690,t[1],t[2]));
+  s+=front.svg;
+  /* 屋頂之間的小燈串 */
+  const tp=front.tops.filter(t=>t.x>20&&t.x<980);
+  for(let i=1;i+2<tp.length;i+=4){const a=tp[i],b=tp[i+2],mx=(a.x+b.x)/2,my=Math.max(a.y,b.y)+26;
+    s+=`<path d="M${f1(a.x)} ${f1(a.y)}Q${f1(mx)} ${f1(my)} ${f1(b.x)} ${f1(b.y)}" fill="none" stroke="${INK}" stroke-width="1.1" opacity=".8"/>`;
+    for(let q=1;q<6;q++){const t=q/6,x=(1-t)*(1-t)*a.x+2*(1-t)*t*mx+t*t*b.x,y=(1-t)*(1-t)*a.y+2*(1-t)*t*my+t*t*b.y;s+=`<circle cx="${f1(x)}" cy="${f1(y+3)}" r="3.2" fill="${["#FFE9A8","#FF967A","#FFFAF0","#9AD3C4"][q%4]}" stroke="${INK}" stroke-width=".9"/>`}}
+  /* 奇事：一扇亮著的窗離開屋子飛上天；屋頂上圍著紅圍巾的小孩抬頭看著它，旁邊蹲著一隻貓 */
+  const p=tp.filter(q=>q.x>500&&q.x<640).sort((a,b)=>a.y-b.y)[0]||tp[7],x=p.x,y=p.y;
+  s+=`<g stroke="${INK}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M${x-3} ${y}V${y-9}M${x+3} ${y}V${y-9}"/><path d="M${x-7} ${y-9}L${x} ${y-25}L${x+7} ${y-9}Z" fill="#F6E7C8"/><circle cx="${x}" cy="${y-30}" r="5.5" fill="#FFE9DA"/><path d="M${x-5.5} ${y-32}q5.5 -8 11 0" fill="${INK}"/><path d="M${x-5} ${y-25}h10l12 -5l-2 6l-10 3Z" fill="#E4513F"/><path d="M${x+4} ${y-20}l10 -10"/></g>`;
+  const c=tp.filter(q=>q.x>x+40&&q.x<x+200)[0];
+  if(c)s+=`<g fill="${INK}"><ellipse cx="${f1(c.x)}" cy="${f1(c.y-6)}" rx="8" ry="6"/><circle cx="${f1(c.x-7)}" cy="${f1(c.y-13)}" r="4.5"/><path d="M${f1(c.x-11)} ${f1(c.y-15)}l1 -6l4 3ZM${f1(c.x-6)} ${f1(c.y-17)}l3 -5l2 5Z"/><path d="M${f1(c.x+7)} ${f1(c.y-5)}q10 -2 7 -14" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/></g>`;
+  s+=`<path d="M${x+16} ${y-36}C${x+60} ${y-150} 560 330 626 268" fill="none" stroke="#FFFAF0" stroke-width="1.8" stroke-dasharray="2 9" stroke-linecap="round" opacity=".85"/>`;
+  s+=`<g transform="translate(640 236) rotate(-14)"><circle r="125" fill="url(#glow${k})" opacity=".55"/><path d="M-47 -57q46 -5 94 1q3 56 -1 113q-46 4 -93 -1q-4 -56 0 -113Z" fill="#FFE9A8" opacity=".5" transform="translate(4 -3)"/><path d="M-47 -57q46 -5 94 1q3 56 -1 113q-46 4 -93 -1q-4 -56 0 -113Z" fill="#FFEFC2" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M0 -58q2 57 -1 114M-48 0q48 -3 95 1" fill="none" stroke="${INK}" stroke-width="2.2"/><path d="M-47 -57q26 22 0 58" fill="#E4513F" stroke="${INK}" stroke-width="1.5"/><path d="M47 -56q-26 22 1 57" fill="#E4513F" stroke="${INK}" stroke-width="1.5"/><path d="M-56 58q56 4 112 0" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="round"/><path d="M-20 62v10q0 6 8 6h24q8 0 8 -6v-10" fill="#C9553D" stroke="${INK}" stroke-width="1.5"/><path d="M-6 62q-4 -14 2 -18M6 62q6 -12 0 -20" fill="none" stroke="#3F8376" stroke-width="2.2" stroke-linecap="round"/></g>`;
   return s+"</svg>";
 }
 function buildScene(){$("scene").innerHTML=`<div class="sc full">${sceneSvg(false)}</div><div class="sc quiet">${sceneSvg(true)}</div>`}
