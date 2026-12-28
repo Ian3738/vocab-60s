@@ -284,7 +284,7 @@ const LEVELS=[["300","300 字","基礎"],["600","600 字","進階"],["1200","120
 const SECONDS=60, KEEP=50;
 const $=id=>document.getElementById(id);
 const S={level:"300",mode:"en",name:"",sound:true};
-let G=null, lastId=null, lastName=null, lastCorrect=0;
+let G=null, lastId=null, lastName=null, lastCorrect=0, lastPrev=null;
 
 /* ---------- 小工具 ---------- */
 const rand=n=>Math.floor(Math.random()*n);
@@ -388,12 +388,18 @@ function buildScene(){$("scene").innerHTML=`<div class="sc full">${sceneSvg(fals
 function showRank(){
   const list=listFor(boardKey()),place=list.findIndex(r=>String(r.name).trim()===lastName);
   if(place<0)return;
-  $("endRank").textContent=`第 ${place+1} 名`;
   const me=list[place];let t="";
+  /* 這一輪沒有超過自己的最佳成績：大字寫這一輪的題數，名次只當作補充說明 */
+  if(me.correct>lastCorrect){
+    $("endRank").textContent=`這一輪 ${lastCorrect} 題`;
+    $("endGap").textContent=`沒有超過你的最佳成績 ${me.correct} 題（排行榜第 ${place+1} 名）`;
+    return;
+  }
+  $("endRank").textContent=`第 ${place+1} 名`;
   if(place>0){const d=list[place-1].correct-me.correct;t=d>0?`只差第 ${place} 名 ${d} 題`:`和第 ${place} 名答對一樣多，對方先達成`}
   else if(list.length>1){const d=me.correct-list[1].correct;t=d>0?`領先第 2 名 ${d} 題`:"和第 2 名答對一樣多，你先達成"}
   else t="你是第一個上榜的人";
-  if(me.correct>lastCorrect)t=`這一輪 ${lastCorrect} 題，你的最佳成績是 ${me.correct} 題。`+t;
+  if(lastPrev!=null&&lastCorrect>lastPrev)t="刷新你的最佳成績！"+t;
   $("endGap").textContent=t;
 }
 
@@ -688,6 +694,7 @@ function endGame(save){
   if(!save){G=null;nowWord=null;show("scrStart");syncStart();return}
   beep([523,659,784],0.12);
   const acc=G.total?Math.round(G.correct/G.total*100):0;
+  const mineBefore=listFor(boardKey()).find(r=>String(r.name).trim()===S.name.trim());lastPrev=mineBefore?mineBefore.correct:null;
   const rec={name:S.name,correct:G.correct,total:G.total,combo:G.best,ts:Date.now()};
   const pid="p"+Date.now()+"-"+rand(1e6);
   store("vocab60:pending",pending().concat([{id:pid,key:boardKey(),rec}]));
