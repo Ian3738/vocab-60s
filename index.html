@@ -57,6 +57,8 @@ label.f:first-of-type{margin-top:0}
 input[type=text]{width:100%;font:inherit;font-size:20px;padding:13px 16px;border-radius:14px;border:1.5px solid var(--line);background:#fff;color:var(--ink);outline:none;transition:border-color .15s,box-shadow .15s}
 input[type=text]::placeholder{color:#A9B2BA}
 input[type=text]:focus{border-color:var(--btn);box-shadow:0 0 0 4px rgba(22,59,92,.14)}
+.eqwho{font-size:22px;font-weight:800;padding:12px 16px;border-radius:14px;background:var(--paper2)}
+.eqwho[hidden]{display:none}
 .seg{display:grid;gap:8px}
 .seg.c3{grid-template-columns:repeat(3,1fr)}
 .seg.c2{grid-template-columns:repeat(2,1fr)}
@@ -103,6 +105,7 @@ h3 small{font-weight:500;font-size:13px;color:var(--soft)}
 .row.top:nth-child(1) .n{background:#FFE08A;color:#4A3200}
 .row.top:nth-child(2) .n{background:#DCE5EA;color:#22384A}
 .row.top:nth-child(3) .n{background:#F4B8A6;color:#5A2114}
+.row:not(.top) .n{background:rgba(255,255,255,.12);color:#E8EEF2}
 .row .who{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .who i{display:block;font-style:normal;font-weight:500;font-size:12px;color:#A9BAC6;margin:2px 0 0}
 .row .a{font-size:15px;color:#A9BAC6;font-variant-numeric:tabular-nums}
@@ -129,7 +132,7 @@ h3 small{font-weight:500;font-size:13px;color:var(--soft)}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .qword{font-size:clamp(46px,9vw,86px);font-weight:800;line-height:1.1;margin:0;word-break:break-word;letter-spacing:.5px}
 .qword.long{font-size:clamp(32px,6.2vw,58px)}
-.voice{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:15px;padding:7px 16px}
+.voice{display:inline-flex;align-items:center;justify-content:center;margin-top:10px;min-width:56px;min-height:44px;padding:8px 14px}
 .voice[hidden]{display:none}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
 .opt{position:relative;font:inherit;font-weight:800;font-size:clamp(24px,4.4vw,40px);min-height:calc(var(--dh,810px)*0.155);padding:10px 16px;border:2px solid transparent;border-radius:22px;background:var(--paper);color:var(--ink);cursor:pointer;box-shadow:0 6px 0 rgba(4,16,30,.35),0 16px 26px -14px rgba(4,16,30,.7);transition:transform .06s,box-shadow .06s;word-break:break-word;line-height:1.2}
@@ -209,8 +212,9 @@ body.playing main{padding-bottom:26px}
         <h2 class="hand">準備開始</h2>
         <p class="sub">要選到對的才會換下一題；第一次就答對才算分。</p>
         <form id="startForm" autocomplete="off">
-          <label class="f" for="nameIn">輸入你的姓名</label>
+          <label class="f" for="nameIn" id="nameLabel">輸入你的姓名</label>
           <input type="text" id="nameIn" maxlength="16" placeholder="例如：王小明">
+          <div class="eqwho" id="eqWho" hidden>連線中</div>
           <label class="f">選擇單字範圍</label>
           <div class="seg c3" id="levelSeg"></div>
           <label class="f">選擇題目方式</label>
@@ -246,7 +250,7 @@ body.playing main{padding-bottom:26px}
       <div class="bar" id="barBox"><i id="barFill"></i></div>
       <div class="card qcard" id="qCard">
         <p class="qword" id="qWord"></p>
-        <button class="ghost voice" type="button" id="voiceBtn" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>再聽一次</button>
+        <button class="ghost voice" type="button" id="voiceBtn" hidden aria-label="再聽一次" title="再聽一次"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
       </div>
       <div class="opts" id="opts"></div>
       <button class="ghost quit" type="button" id="quitBtn">放棄這一局</button>
@@ -322,6 +326,29 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=
 function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
 const DB="https://heart-tetris-battle-default-rtdb.asia-southeast1.firebasedatabase.app/vocab60/board";
 const TEACHER=new URLSearchParams(location.search).has("teacher");
+/* English Quest 模式（網址帶 ?eq，而且是被放在框裡）：
+   不輸入姓名（用登入的學生，名字後面加年級）、不連這個遊戲自己的雲端；
+   成績、還沒學會的單字、全站排行榜都用訊息交給外面的 English Quest 頁面去存和讀。 */
+const EQ=new URLSearchParams(location.search).has("eq")&&window.parent!==window;
+const EQ_OK=o=>/^https:\/\/english-quest-8786e\.(web\.app|firebaseapp\.com)$/.test(o)||/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
+const eq={ready:false,origin:null,name:"",grade:null,lv:{},board:{}};
+const gradeName=g=>g?`（${["","一","二","三","四","五","六"][g]||g}年級）`:"";
+function eqPost(m){try{window.parent.postMessage(Object.assign({src:"vocab60"},m),eq.origin||"*")}catch(e){}}
+function eqRows(key){
+  const b=eq.board[key];
+  return b&&Array.isArray(b.rows)?b.rows.concat(b.me&&!b.rows.some(r=>r.is_me)?[b.me]:[]).map(r=>({id:"r"+r.rank,rank:r.rank,name:r.name+gradeName(r.grade),correct:r.correct,total:r.total,acc:r.total?Math.round(r.correct/r.total*100):0,me:!!r.is_me})):[];
+}
+if(EQ)window.addEventListener("message",e=>{
+  const m=e.data;if(!EQ_OK(e.origin)||!m||m.src!=="eq395")return;
+  eq.origin=e.origin;
+  if(m.t==="init"){
+    eq.ready=true;eq.name=String(m.name||"");eq.grade=m.grade||null;eq.lv=m.lv||{};
+    S.name=eq.name;$("eqWho").textContent=eq.name+gradeName(eq.grade);live.ok=true;setNet();syncStart();
+  }else if(m.t==="board"){eq.board[m.key]=m.board||{};refreshBoards()}
+  else if(m.t==="saved"){if(m.lv)eq.lv=m.lv;if(m.board)eq.board[m.key]=m.board;eqSaved=true;refreshBoards();showTodo()}
+  else if(m.t==="error"){$("endGap").textContent="成績沒有送出去，請確認網路後再玩一次。"}
+});
+let eqSaved=false;
 const boardKey=()=>`${S.level}-${S.mode}`;
 const cacheKey=k=>`vocab60:cache:${k}`;
 const pending=()=>store("vocab60:pending")||[];
@@ -331,6 +358,7 @@ let live={key:null,es:null,data:{},ok:false}, flushing=false;
 function setNet(){const n=$("net");n.className="net "+(live.ok?"on":"off");n.textContent=live.ok?"已連線":"未連線"}
 function watch(){
   const key=boardKey();
+  if(EQ){live.key=key;if(eq.ready)eqPost({t:"board",level:S.level,mode:S.mode});setNet();return}
   if(live.key===key&&live.es)return;
   if(live.es)live.es.close();
   live={key,es:null,data:store(cacheKey(key))||{},ok:false};
@@ -351,6 +379,7 @@ function watch(){
   setNet();
 }
 function listFor(key){
+  if(EQ)return eqRows(key);
   const src=key===live.key?live.data:(store(cacheKey(key))||{});
   const arr=Object.entries(src).map(([id,r])=>Object.assign({id},r));
   pending().filter(p=>p.key===key).forEach(p=>arr.push(Object.assign({id:p.id,wait:true},p.rec)));
@@ -358,10 +387,10 @@ function listFor(key){
   sortBoard(arr);
   /* 每位學生只留最佳成績：排好順序後，同一個名字只留最前面那一筆 */
   const seen=new Set();
-  return arr.filter(r=>{const k=String(r.name).trim();if(seen.has(k))return false;seen.add(k);return true});
+  return arr.filter(r=>{const k=String(r.name).trim();if(seen.has(k))return false;seen.add(k);r.me=!!lastName&&k===lastName;return true});
 }
 async function flush(){
-  if(flushing)return;flushing=true;
+  if(EQ||flushing)return;flushing=true;
   try{
     for(const p of pending()){
       let done=false;
@@ -386,9 +415,10 @@ function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.to
 function buildScene(){$("scene").innerHTML='<div class="sc full"></div><div class="sc quiet"></div>'}
 /* 名次與「差幾題」 */
 function showRank(){
-  const list=listFor(boardKey()),place=list.findIndex(r=>String(r.name).trim()===lastName);
-  if(place<0)return;
-  const me=list[place];let t="";
+  if(EQ&&!eqSaved)return;
+  const list=listFor(boardKey()),at=list.findIndex(r=>r.me);
+  if(at<0)return;
+  const me=list[at],place=(me.rank||at+1)-1;let t="";
   /* 這一輪沒有超過自己的最佳成績：大字寫這一輪的題數，名次只當作補充說明 */
   if(me.correct>lastCorrect){
     $("endRank").textContent=`這一輪 ${lastCorrect} 題`;
@@ -450,20 +480,25 @@ const RV=DB.replace(/board$/,"review");
 const nameKey=n=>n.replace(/[.#$\[\]\/\x00-\x1f\x7f]/g,"_");
 /* 每輪結束把這位學生還沒學會的單字傳上雲端，老師的畫面才看得到（傳不出去就算了，下一輪會再傳） */
 function pushReview(){
+  if(EQ)return;
   try{fetch(`${RV}/${S.level}/${encodeURIComponent(nameKey(S.name))}.json`,{method:"PUT",keepalive:true,
     body:JSON.stringify({name:S.name,w:JSON.stringify(getReview()),ts:Date.now()})}).catch(()=>{})}catch(e){}
 }
 const reviewKey=()=>S.level+"|"+S.name;
 function getReview(){
+  if(EQ){const r=(eq.lv[S.level]||{}).review||{},o={};for(const k in r)if(Array.isArray(r[k])&&/^[01]+$/.test(r[k][0]))o[k]=r[k][0];return o}
   const all=store("vocab60:review")||{};let v=all[reviewKey()]||{};
   if(Array.isArray(v))v=Object.fromEntries(v.map(w=>[w,"0"]));   /* 舊版只存單字清單 */
   for(const k in v)if(typeof v[k]!=="string"||!/^[01]+$/.test(v[k]))v[k]=v[k]?"01":"0";   /* 更舊的記法 */
   return v;
 }
-function setReview(map){const all=store("vocab60:review")||{};if(Object.keys(map).length)all[reviewKey()]=map;else delete all[reviewKey()];store("vocab60:review",all)}
+function eqReview(map){const zh=new Map(DATA[S.level].map(w=>[w[0],w[1]])),o={};for(const k in map)o[k]=[map[k],zh.get(k)||""];return o}
+function setReview(map){
+  if(EQ){eq.lv[S.level]=Object.assign({},eq.lv[S.level],{review:eqReview(map)});return}
+  const all=store("vocab60:review")||{};if(Object.keys(map).length)all[reviewKey()]=map;else delete all[reviewKey()];store("vocab60:review",all)}
 function saveReview(){setReview(Object.fromEntries(G.review.map(x=>[x[0],G.streak[x[0]]||"0"])))}
 function showTodo(){
-  const n=$("nameIn").value.trim(),keep=S.name;S.name=n;const c=n?Object.keys(getReview()).length:0;S.name=keep;
+  const n=EQ?eq.name:$("nameIn").value.trim(),keep=S.name;S.name=n;const c=n?Object.keys(getReview()).length:0;S.name=keep;
   $("todoNote").hidden=!c;if(c)$("todoNote").textContent=`還有 ${c} 個單字還沒學會，這一輪會再出現。`;
 }
 function beep(freqs,dur=0.09){
@@ -528,7 +563,8 @@ $("nameIn").addEventListener("input",showTodo);
 $("voiceBtn").addEventListener("click",()=>{if(nowWord)speak(nowWord)});
 $("startForm").addEventListener("submit",e=>{
   e.preventDefault();
-  const n=$("nameIn").value.trim();
+  if(EQ&&!eq.ready){$("startMsg").textContent="還在連線，請等一下再按。";return}
+  const n=EQ?eq.name:$("nameIn").value.trim();
   if(!n){$("startMsg").textContent="請先輸入姓名。";$("nameIn").focus();return}
   $("startMsg").textContent="";S.name=n;savePrefs();startGame();
 });
@@ -691,14 +727,21 @@ function endGame(save){
   if(!save){G=null;nowWord=null;show("scrStart");syncStart();return}
   beep([523,659,784],0.12);
   const acc=G.total?Math.round(G.correct/G.total*100):0;
-  const mineBefore=listFor(boardKey()).find(r=>String(r.name).trim()===S.name.trim());lastPrev=mineBefore?mineBefore.correct:null;
-  const rec={name:S.name,correct:G.correct,total:G.total,combo:G.best,ts:Date.now()};
-  const pid="p"+Date.now()+"-"+rand(1e6);
-  store("vocab60:pending",pending().concat([{id:pid,key:boardKey(),rec}]));
-  lastId=pid;lastName=S.name.trim();lastCorrect=G.correct;
-  const place=listFor(boardKey()).findIndex(r=>String(r.name).trim()===lastName);
-  $("endWho").textContent=`${S.name}・${S.level} 字・${modeName(S.mode)}`;
-  $("endRank").textContent=place>=0?`第 ${place+1} 名`:"未進榜";
+  let place=-1;
+  if(EQ){
+    const old=((eq.lv[S.level]||{}).best||{})[S.mode];lastPrev=old?old.c:null;
+    lastId="eq";lastName=S.name.trim();lastCorrect=G.correct;eqSaved=false;
+    eqPost({t:"finish",level:S.level,mode:S.mode,correct:G.correct,total:G.total,combo:G.best,review:eqReview(Object.fromEntries(G.review.map(x=>[x[0],G.streak[x[0]]||"0"])))});
+  }else{
+    const mineBefore=listFor(boardKey()).find(r=>String(r.name).trim()===S.name.trim());lastPrev=mineBefore?mineBefore.correct:null;
+    const rec={name:S.name,correct:G.correct,total:G.total,combo:G.best,ts:Date.now()};
+    const pid="p"+Date.now()+"-"+rand(1e6);
+    store("vocab60:pending",pending().concat([{id:pid,key:boardKey(),rec}]));
+    lastId=pid;lastName=S.name.trim();lastCorrect=G.correct;
+    place=listFor(boardKey()).findIndex(r=>r.me);
+  }
+  $("endWho").textContent=`${S.name}${EQ?gradeName(eq.grade):""}・${S.level} 字・${modeName(S.mode)}`;
+  $("endRank").textContent=EQ?"算名次中":place>=0?`第 ${place+1} 名`:"未進榜";$("endGap").textContent="";
   $("eCorrect").textContent=G.correct;$("eAcc").textContent=acc+"%";$("eCombo").textContent=G.best;
   $("doneNote").hidden=!G.mastered;if(G.mastered)$("doneNote").textContent=`這一輪學會了 ${G.mastered} 個單字：${G.learned.map(w=>w[0]).join("、")}`;
   const seen=new Set(),ul=$("reviewList");ul.innerHTML="";
@@ -750,14 +793,15 @@ function renderBoard(box,title,meId){
   const list=listFor(boardKey());
   title.innerHTML="";
   title.appendChild(document.createTextNode("排行榜"));
-  const sm=document.createElement("small");sm.textContent=`${S.level} 字・${modeName(S.mode)}・${list.length} 位學生`;title.appendChild(sm);
+  const count=EQ?((eq.board[boardKey()]||{}).count||list.length):list.length;
+  const sm=document.createElement("small");sm.textContent=`${S.level} 字・${modeName(S.mode)}・${count} 位學生`;title.appendChild(sm);
   box.innerHTML="";
   if(!list.length){const d=document.createElement("div");d.className="empty";d.textContent="還沒有紀錄，來當第一個上榜的人。";box.appendChild(d);return}
   list.forEach((r,i)=>{
-    const mine=!!meId&&String(r.name).trim()===lastName;
+    const mine=EQ?!!r.me:(!!meId&&!!r.me),no=r.rank||i+1;
     if(i>=KEEP&&!mine)return;
-    const row=document.createElement("div");row.className="row"+(i<3?" top":"")+(mine?" me":"");
-    [["n",i+1],["who",r.name+(mine?"（我）":"")],["a",r.acc+"%"],["c",r.correct+" 題"]].forEach(([c,t])=>{
+    const row=document.createElement("div");row.className="row"+(no<=3?" top":"")+(mine?" me":"");
+    [["n",no],["who",r.name+(mine?"（我）":"")],["a",r.acc+"%"],["c",r.correct+" 題"]].forEach(([c,t])=>{
       const s=document.createElement("span");s.className=c;s.textContent=t;row.appendChild(s)});
     if(r.wait){const w=document.createElement("i");w.textContent="等網路連上再送出";row.children[1].appendChild(w)}
     box.appendChild(row);
@@ -771,6 +815,14 @@ function fitScreen(){
 }
 addEventListener("resize",fitScreen);addEventListener("orientationchange",fitScreen);fitScreen();
 buildScene();buildStart();
+if(EQ){
+  /* English Quest 模式：不輸入姓名、不顯示老師的按鈕；告訴外面那一頁「我準備好了」，等它把學生的資料送進來 */
+  $("nameIn").hidden=true;$("nameLabel").textContent="挑戰者";$("eqWho").hidden=false;$("teacherBtns").hidden=true;
+  document.querySelector("#scrStart .card.b .note").textContent="全站玩過的同學都在這個排行榜，列每個人的最佳成績。";
+  live.ok=false;setNet();eqPost({t:"ready"});
+  /* 計時：外面那一頁可能比這一頁晚準備好，每 2 秒再說一次，收到資料或 20 秒後就停 */
+  let tries=0;const iv=setInterval(()=>{if(eq.ready||++tries>10)clearInterval(iv);else eqPost({t:"ready"})},2000);
+}
 </script>
 </body>
 </html>
