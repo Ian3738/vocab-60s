@@ -123,7 +123,8 @@ body.drill .hud,body.drill .bar,body.drill .quit{display:none}
 
 /* 結算 */
 .rank{display:block;font-weight:800;font-size:48px;color:#C2553B;margin:4px 0 0;line-height:1.15}
-.gap{font-size:19px;font-weight:700;margin:2px 0 14px;min-height:26px}
+.gap{font-size:19px;font-weight:700;margin:2px 0 14px}
+.gap:empty{margin:0 0 12px}
 .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:4px}
 .trio div{border:2px solid var(--ink);border-radius:14px;padding:8px 2px;text-align:center;background:#fff}
 .trio small{display:block;font-size:14px;font-weight:700}
@@ -396,10 +397,7 @@ function showRank(){
     return;
   }
   $("endRank").textContent=`第 ${place+1} 名`;
-  if(place>0){const d=list[place-1].correct-me.correct;t=d>0?`只差第 ${place} 名 ${d} 題`:`和第 ${place} 名答對一樣多，對方先達成`}
-  else if(list.length>1){const d=me.correct-list[1].correct;t=d>0?`領先第 2 名 ${d} 題`:"和第 2 名答對一樣多，你先達成"}
-  else t="你是第一個上榜的人";
-  if(lastPrev!=null&&lastCorrect>lastPrev)t="刷新你的最佳成績！"+t;
+  if(lastPrev!=null&&lastCorrect>lastPrev)t="刷新你的最佳成績！";
   $("endGap").textContent=t;
 }
 
