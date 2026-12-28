@@ -25,38 +25,35 @@ body.playing #scene .full{opacity:0}
 body.playing #scene .quiet{opacity:1}
 header,main{position:relative;z-index:1;zoom:var(--z,1)}
 
-/* 頁首 */
-/* 頁首：和下面的卡片左右對齊，離頂端留出呼吸空間 */
-header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:0 32px 18px;width:100%;max-width:972px;margin:0 auto}
-/* 標題緊貼在卡片上方，標題加卡片當成一整塊，放在畫面正中間 */
-body:not(.playing){justify-content:center;padding:28px 0}
-body:not(.playing) main{flex:0 0 auto}
-body.playing header{padding-top:18px;padding-bottom:10px;max-width:1124px;align-items:center}
-.brand h1{font-size:38px;margin:0;letter-spacing:4px;color:#FFFBF2;line-height:1.1;text-shadow:0 2px 10px rgba(4,16,30,.6)}
-body.playing .brand h1{font-size:22px;letter-spacing:2px}
-.top{display:flex;align-items:center;gap:8px;padding-bottom:4px}
-.net,.top .ghost{font:inherit;font-size:13px;font-weight:600;padding:7px 14px;border-radius:99px;background:var(--glass);color:#E8EEF2;border:1px solid var(--glassLine);white-space:nowrap}
+/* 版面網格（依 Codex 與反重力討論的規格，設計基準 1080×720）
+   三個畫面共用同一個內容寬度 --W，頁首固定在上方、不隨內容浮動；
+   畫面上緣→標題 5% 高、標題→卡片 32、卡片↔卡片 24、最下方留 44；整塊略偏上。 */
+header,main{width:min(1120px,calc(100% - 64px))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(var(--dh,720px)*0.05) 0 32px;margin:0 auto}
+body.playing header{padding:20px 0 14px}
+.brand h1{font-size:34px;margin:0;letter-spacing:4px;color:#FFFBF2;line-height:44px;text-shadow:0 2px 10px rgba(4,16,30,.6)}
+body.playing .brand h1{font-size:22px;line-height:30px;letter-spacing:2px}
+.top{display:flex;align-items:center;gap:10px}
+.net,.top .ghost{font:inherit;font-size:13px;font-weight:600;padding:7px 14px;border-radius:99px;background:rgba(9,28,48,.88);color:#E8EEF2;border:1px solid var(--glassLine);white-space:nowrap}
 .net::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#9AA7B1;margin-right:7px;vertical-align:1px}
 .net.on::before{background:#58D08F}
 .net.off::before{background:#F08A7B}
 .top .ghost{cursor:pointer}
 .top .ghost[aria-pressed="false"]{color:#9FB0BC}
 
-main{flex:1;width:100%;margin:0 auto;padding:0 32px;display:flex;flex-direction:column}
+main{flex:1;margin:0 auto;padding:0 0 44px}
 .screen{display:none}
 .screen.on{display:block;animation:rise .3s ease}
-/* 開始畫面與「時間到」畫面：卡片放在整個畫面的正中間 */
-#scrStart.on,#scrMid.on{flex:1;display:flex;flex-direction:column;justify-content:center}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
 /* 紙卡（主要操作）與深色面板（排行榜） */
-.card{background:var(--paper);border-radius:24px;padding:28px 30px;box-shadow:var(--shadow);border:1px solid rgba(255,255,255,.7)}
+.card{background:var(--paper);border-radius:24px;padding:28px 32px;box-shadow:var(--shadow);border:1px solid rgba(255,255,255,.7)}
 .card.b{background:var(--glass);color:#F3F6F8;border:1px solid var(--glassLine)}
-.narrow{max-width:560px;margin:0 auto}
-#scrClass .card{max-width:1000px;margin:0 auto}
-h2{margin:0 0 6px;font-size:26px;letter-spacing:2px}
-.sub{color:var(--soft);margin:0 0 18px;font-size:15px;line-height:1.6}
-label.f{display:block;font-weight:700;font-size:13px;letter-spacing:1.5px;color:var(--soft);margin:18px 0 8px}
+.narrow{max-width:none;margin:0}
+h2{margin:0 0 8px;font-size:26px;letter-spacing:2px;line-height:1.3}
+.sub{color:var(--soft);margin:0 0 20px;font-size:16px;line-height:24px}
+label.f{display:block;font-weight:700;font-size:13px;letter-spacing:1.5px;color:var(--soft);margin:20px 0 8px}
+label.f:first-of-type{margin-top:0}
 input[type=text]{width:100%;font:inherit;font-size:20px;padding:13px 16px;border-radius:14px;border:1.5px solid var(--line);background:#fff;color:var(--ink);outline:none;transition:border-color .15s,box-shadow .15s}
 input[type=text]::placeholder{color:#A9B2BA}
 input[type=text]:focus{border-color:var(--btn);box-shadow:0 0 0 4px rgba(22,59,92,.14)}
@@ -70,7 +67,8 @@ input[type=text]:focus{border-color:var(--btn);box-shadow:0 0 0 4px rgba(22,59,9
 .go{width:100%;margin-top:24px;font:inherit;font-size:22px;font-weight:800;letter-spacing:2px;color:#fff;background:var(--acc);border:0;border-radius:16px;padding:16px;cursor:pointer;box-shadow:0 5px 0 var(--accD),0 14px 22px -10px rgba(180,58,43,.8);transition:transform .08s,box-shadow .08s}
 .go:active{transform:translateY(4px);box-shadow:0 1px 0 var(--accD)}
 .go.alt{margin-top:12px;font-size:17px;letter-spacing:1px;padding:12px;background:#fff;color:var(--ink);border:1.5px solid var(--line);box-shadow:none}
-.msg{color:var(--no);font-size:14px;font-weight:700;min-height:20px;margin:10px 0 0}
+.msg{color:var(--no);font-size:14px;font-weight:700;margin:12px 0 0}
+.msg:empty{display:none}
 .ghost{border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:99px;padding:8px 16px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .card.b .ghost{background:transparent;color:#E8EEF2;border-color:var(--glassLine)}
 .note{font-size:15px;color:var(--soft);margin:12px 0 0;line-height:1.6}
@@ -80,25 +78,18 @@ input[type=text]:focus{border-color:var(--btn);box-shadow:0 0 0 4px rgba(22,59,9
 .tbtns[hidden]{display:none}
 
 /* 版面：介面集中在左邊，右邊留給插畫 */
-.grid2{display:grid;grid-template-columns:minmax(0,1fr);gap:26px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
 @media(min-width:860px){
-  .grid2.wide{grid-template-columns:repeat(2,minmax(0,440px));justify-content:center;align-items:stretch;gap:28px}
-  .grid2.wide .narrow{max-width:none;margin:0}
-  #scrMid .card{margin:0 auto;max-width:560px;width:100%}
-  body[data-screen=scrMid] header{max-width:624px}
-  body[data-screen=scrClass] header{max-width:1064px}
-  /* 結算：上排左邊成績、右邊排行榜；「還沒學會的單字」獨立放在下面一整排 */
+  .grid2.wide{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+  /* 「時間到」：一張和上面兩欄同寬的橫幅卡 */
+  #scrMid .card{text-align:center;padding:40px 32px}
+  #scrMid .go{max-width:420px;margin-left:auto;margin-right:auto;display:block}
+  /* 結算：上排左邊成績、右邊排行榜，等寬等高；下排「還沒學會的單字」橫跨兩欄、卡內捲動，一個畫面看得完 */
   #scrEnd .grid2.wide>div:first-child{display:contents}
-  #scrEnd .grid2.wide>div:first-child>.card:first-child{grid-column:1;grid-row:1}
-  #scrEnd .grid2.wide>.card.b{grid-column:2;grid-row:1}
-  #scrEnd .grid2.wide .review{grid-column:1/-1;grid-row:2;margin-top:0}
-}
-/* 寬螢幕（16:10、16:9）：卡片再加寬，少留背景 */
-@media(min-width:860px) and (min-aspect-ratio:3/2){
-  .grid2.wide{grid-template-columns:repeat(2,minmax(0,500px))}
-  .play{max-width:1140px}
-  header{max-width:1092px}
-  body.playing header{max-width:1204px}
+  #scrEnd .grid2.wide>div:first-child>.card:first-child{grid-column:1;grid-row:1;min-height:380px}
+  #scrEnd .grid2.wide>.card.b{grid-column:2;grid-row:1;min-height:380px}
+  #scrEnd .grid2.wide .review{grid-column:1/-1;grid-row:2;margin-top:0;max-height:max(150px,calc(var(--dh,720px)*0.95 - 528px));display:flex;flex-direction:column}
+  #scrEnd .review ul{overflow:auto;flex:1;min-height:0;padding-right:4px}
 }
 /* 排行榜 */
 h3{font-size:26px;margin:0 0 12px;display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;letter-spacing:.5px}
@@ -113,14 +104,14 @@ h3 small{font-weight:500;font-size:13px;color:var(--soft)}
 .row.top:nth-child(2) .n{background:#DCE5EA;color:#22384A}
 .row.top:nth-child(3) .n{background:#F4B8A6;color:#5A2114}
 .row .who{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.row .who i{font-style:normal;font-weight:500;font-size:11px;color:#A9BAC6;margin-left:6px}
+.row .who i{display:block;font-style:normal;font-weight:500;font-size:12px;color:#A9BAC6;margin:2px 0 0}
 .row .a{font-size:15px;color:#A9BAC6;font-variant-numeric:tabular-nums}
 .row .c{font-weight:800;font-variant-numeric:tabular-nums;min-width:56px;text-align:right}
 .row.me{background:rgba(255,255,255,.14);border-radius:12px;border-bottom-color:transparent;box-shadow:inset 0 0 0 1.5px rgba(255,224,138,.8)}
 .empty{color:#A9BAC6;text-align:center;padding:18px 0 8px;font-size:15px}
 
 /* 作答畫面 */
-.play{max-width:1060px;margin:0 auto}
+.play{margin:0 auto}
 .hud{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 30px;background:var(--glass);color:#fff;border:1px solid var(--glassLine)}
 .time{display:flex;align-items:baseline;gap:8px}
 .time b{font-size:52px;line-height:1;min-width:64px;font-variant-numeric:tabular-nums;font-weight:800}
@@ -157,28 +148,30 @@ h3 small{font-weight:500;font-size:13px;color:var(--soft)}
 .drillbar b{font-size:26px;letter-spacing:2px}.drillbar span{font-size:18px;font-weight:700;color:#FFE08A}
 body.drill .drillbar{display:flex}
 body.drill .hud,body.drill .bar,body.drill .quit{display:none}
-body.playing main{padding-top:6px;padding-bottom:26px}
+body.playing main{padding-bottom:26px}
 
 /* 結算 */
 .center{text-align:center}
-.rank{display:block;font-weight:800;font-size:52px;color:var(--acc);margin:6px 0 0;line-height:1.15;letter-spacing:2px}
+.rank{display:block;font-weight:800;font-size:46px;color:var(--acc);margin:6px 0 0;line-height:1.15;letter-spacing:2px}
 .gap{font-size:17px;font-weight:700;margin:4px 0 16px;color:var(--soft)}
 .gap:empty{margin:0 0 14px}
 .done{margin:0 0 14px;font-size:16px;font-weight:700;color:var(--ok)}
-.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0 8px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0 0}
 .trio div{border-radius:16px;padding:12px 4px;text-align:center;background:var(--paper2)}
 .trio small{display:block;font-size:12px;font-weight:700;letter-spacing:1.5px;color:var(--soft)}
 .trio b{font-size:34px;font-variant-numeric:tabular-nums;line-height:1.2}
 .t1 b{color:var(--ok)} .t3 b{color:var(--acc)}
-.two{margin-top:22px}
-.two .go{margin-top:0}
-.two .go.alt{margin-top:12px}
-.midmsg{font-size:18px;font-weight:700;margin:8px 0 0;line-height:1.6}
-.review{margin-top:26px}
-.review ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
-.review li{background:var(--paper2);border-radius:12px;padding:11px 14px;font-size:16px;border-left:4px solid var(--acc)}
-.review li b{display:block;font-size:19px}
-.review li small{display:block;font-size:13px;color:var(--soft);font-weight:600;margin-top:3px;line-height:1.4}
+.two{margin-top:20px;display:grid;grid-template-columns:1.35fr 1fr;gap:12px}
+.two .go{margin-top:0;font-size:20px;padding:14px 8px}
+.two .go.alt{margin-top:0;font-size:16px;padding:14px 8px;box-shadow:none}
+.midmsg{font-size:19px;font-weight:700;margin:8px 0 0;line-height:1.6}
+.review{margin-top:24px;padding:18px 32px}
+.review h3{margin:0 0 10px;align-items:baseline}
+.review h3 .note{margin:0;font-size:14px;font-weight:500;letter-spacing:0}
+.review ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.review li{background:var(--paper2);border-radius:12px;padding:8px 14px;font-size:16px;border-left:4px solid var(--acc);color:var(--soft)}
+.review li b{font-size:19px;color:var(--ink);margin-right:8px}
+.review li small{display:block;font-size:13px;color:var(--soft);font-weight:600;margin-top:2px}
 
 /* 老師畫面 */
 .classtabs{max-width:420px;margin:6px 0 4px}
@@ -193,8 +186,8 @@ body.playing main{padding-top:6px;padding-bottom:26px}
 .cbox .allok{color:var(--ok);font-weight:700;font-size:15px}
 
 @media(max-width:620px){
-  header,body.playing header{padding:0 14px 10px;align-items:center}body.playing header{padding-top:14px}body:not(.playing){padding:18px 0}.brand h1,body.playing .brand h1{font-size:20px;letter-spacing:0;white-space:nowrap}.top{padding-bottom:0}.top{gap:6px}.net,.top .ghost{font-size:12px;padding:6px 10px}
-  main{padding:0 14px}.card{padding:20px;border-radius:20px}
+  header,main{width:calc(100% - 28px)}header{padding:18px 0 16px}body.playing header{padding:14px 0 10px}.brand h1,body.playing .brand h1{font-size:20px;line-height:28px;letter-spacing:0;white-space:nowrap}.top{padding-bottom:0}.top{gap:6px}.net,.top .ghost{font-size:12px;padding:6px 10px}.review{padding:18px 20px}
+  main{padding:0 0 28px}.card{padding:20px;border-radius:20px}
   .opts{gap:12px;margin-top:14px}.hud{padding:10px 16px}.time b{font-size:40px;min-width:50px}.stats{gap:16px}.stats b{font-size:28px}
   .opt.good::after,.opt.bad::after{font-size:12px;padding:2px 8px;right:8px;top:6px}
 }
@@ -303,8 +296,7 @@ body.playing main{padding-top:6px;padding-bottom:26px}
           </div>
         </div>
         <div class="card narrow review" id="reviewBox" hidden>
-          <h3 class="hand">還沒學會的單字</h3>
-          <p class="note" style="margin:0 0 10px">下一輪會再出現。最近 5 次作答答對 4 次以上（答對率 80%）才算學會。</p>
+          <h3><span class="hand">還沒學會的單字</span><span class="note">下一輪會再出現；最近 5 次答對 4 次以上才算學會</span></h3>
           <ul id="reviewList"></ul>
         </div>
       </div>
@@ -714,7 +706,7 @@ function endGame(save){
     const li=document.createElement("li"),b=document.createElement("b");b.className="en";b.textContent=w[0];
     li.appendChild(b);li.appendChild(document.createTextNode(w[1]));
     const h=G.streak[w[0]]||"0",ok=[...h].filter(c=>c==="1").length,sm=document.createElement("small");
-    sm.textContent=`最近 ${h.length} 次答對 ${ok} 次（${Math.round(rateOf(h)*100)}%），還要再答對 ${moreNeeded(h)} 次`;li.appendChild(sm);
+    sm.textContent=`最近 ${h.length} 次對 ${ok} 次・還要再答對 ${moreNeeded(h)} 次`;li.appendChild(sm);
     ul.appendChild(li)});
   $("reviewBox").hidden=seen.size===0;
   flush();pushReview();
