@@ -135,8 +135,8 @@ h3 small{font-weight:500;color:var(--soft);font-size:13px}
         <h2>準備開始</h2>
         <p class="sub">60 秒內答對越多題越好，答錯會中斷連擊。</p>
         <form id="startForm" autocomplete="off">
-          <label class="f" for="nameIn">輸入你的座號與名字</label>
-          <input type="text" id="nameIn" maxlength="16" placeholder="例如：05 小明">
+          <label class="f" for="nameIn">輸入你的姓名</label>
+          <input type="text" id="nameIn" maxlength="16" placeholder="例如：王小明">
           <label class="f">選擇單字範圍</label>
           <div class="seg c3" id="levelSeg"></div>
           <label class="f">選擇題目方式</label>
@@ -328,7 +328,7 @@ $("soundBtn").addEventListener("click",()=>{S.sound=!S.sound;syncSound();savePre
 $("startForm").addEventListener("submit",e=>{
   e.preventDefault();
   const n=$("nameIn").value.trim();
-  if(!n){$("startMsg").textContent="請先輸入座號與名字。";$("nameIn").focus();return}
+  if(!n){$("startMsg").textContent="請先輸入姓名。";$("nameIn").focus();return}
   $("startMsg").textContent="";S.name=n;savePrefs();startGame();
 });
 $("clearBtn").addEventListener("click",()=>{
