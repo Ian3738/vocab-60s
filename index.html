@@ -284,7 +284,7 @@ const LEVELS=[["300","300 字","基礎"],["600","600 字","進階"],["1200","120
 const SECONDS=60, KEEP=50;
 const $=id=>document.getElementById(id);
 const S={level:"300",mode:"en",name:"",sound:true};
-let G=null, lastId=null;
+let G=null, lastId=null, lastName=null, lastCorrect=0;
 
 /* ---------- 小工具 ---------- */
 const rand=n=>Math.floor(Math.random()*n);
@@ -325,7 +325,10 @@ function listFor(key){
   const arr=Object.entries(src).map(([id,r])=>Object.assign({id},r));
   pending().filter(p=>p.key===key).forEach(p=>arr.push(Object.assign({id:p.id,wait:true},p.rec)));
   arr.forEach(r=>{r.acc=r.total?Math.round(r.correct/r.total*100):0});
-  sortBoard(arr);return arr;
+  sortBoard(arr);
+  /* 每位學生只留最佳成績：排好順序後，同一個名字只留最前面那一筆 */
+  const seen=new Set();
+  return arr.filter(r=>{const k=String(r.name).trim();if(seen.has(k))return false;seen.add(k);return true});
 }
 async function flush(){
   if(flushing)return;flushing=true;
@@ -383,13 +386,14 @@ function sceneSvg(quiet){
 function buildScene(){$("scene").innerHTML=`<div class="sc full">${sceneSvg(false)}</div><div class="sc quiet">${sceneSvg(true)}</div>`}
 /* 名次與「差幾題」 */
 function showRank(){
-  const list=listFor(boardKey()),place=list.findIndex(r=>r.id===lastId);
+  const list=listFor(boardKey()),place=list.findIndex(r=>String(r.name).trim()===lastName);
   if(place<0)return;
   $("endRank").textContent=`第 ${place+1} 名`;
   const me=list[place];let t="";
   if(place>0){const d=list[place-1].correct-me.correct;t=d>0?`只差第 ${place} 名 ${d} 題`:`和第 ${place} 名答對一樣多，對方先達成`}
   else if(list.length>1){const d=me.correct-list[1].correct;t=d>0?`領先第 2 名 ${d} 題`:"和第 2 名答對一樣多，你先達成"}
   else t="你是第一個上榜的人";
+  if(me.correct>lastCorrect)t=`這一輪 ${lastCorrect} 題，你的最佳成績是 ${me.correct} 題。`+t;
   $("endGap").textContent=t;
 }
 
@@ -528,7 +532,7 @@ $("startForm").addEventListener("submit",e=>{
 $("clearBtn").addEventListener("click",()=>{
   const key=boardKey(),list=listFor(key);
   if(!list.length)return;
-  if(!confirm(`要清空「${S.level} 字・${modeName(S.mode)}」的排行榜嗎？共 ${list.length} 筆，全班的紀錄都會清掉，找不回來。`))return;
+  if(!confirm(`要清空「${S.level} 字・${modeName(S.mode)}」的排行榜嗎？共 ${list.length} 位學生，全班的紀錄都會清掉，找不回來。`))return;
   fetch(`${DB}/${key}.json`,{method:"DELETE"}).then(r=>{
     if(!r.ok)throw 0;
     store("vocab60:pending",pending().filter(p=>p.key!==key));
@@ -687,8 +691,8 @@ function endGame(save){
   const rec={name:S.name,correct:G.correct,total:G.total,combo:G.best,ts:Date.now()};
   const pid="p"+Date.now()+"-"+rand(1e6);
   store("vocab60:pending",pending().concat([{id:pid,key:boardKey(),rec}]));
-  lastId=pid;
-  const place=listFor(boardKey()).findIndex(r=>r.id===pid);
+  lastId=pid;lastName=S.name.trim();lastCorrect=G.correct;
+  const place=listFor(boardKey()).findIndex(r=>String(r.name).trim()===lastName);
   $("endWho").textContent=`${S.name}・${S.level} 字・${modeName(S.mode)}`;
   $("endRank").textContent=place>=0?`第 ${place+1} 名`:"未進榜";
   $("eCorrect").textContent=G.correct;$("eAcc").textContent=acc+"%";$("eCombo").textContent=G.best;
@@ -742,13 +746,14 @@ function renderBoard(box,title,meId){
   const list=listFor(boardKey());
   title.innerHTML="";
   title.appendChild(document.createTextNode(`排行榜・${S.level} 字・${modeName(S.mode)} `));
-  const sm=document.createElement("small");sm.textContent=`${list.length} 筆紀錄`;title.appendChild(sm);
+  const sm=document.createElement("small");sm.textContent=`${list.length} 位學生`;title.appendChild(sm);
   box.innerHTML="";
   if(!list.length){const d=document.createElement("div");d.className="empty";d.textContent="還沒有紀錄，來當第一個上榜的人。";box.appendChild(d);return}
   list.forEach((r,i)=>{
-    if(i>=KEEP&&r.id!==meId)return;
-    const row=document.createElement("div");row.className="row"+(i<3?" top":"")+(r.id===meId?" me":"");
-    [["n",i+1],["who",r.name+(r.id===meId?"（我）":"")],["a",r.acc+"%"],["c",r.correct+" 題"]].forEach(([c,t])=>{
+    const mine=!!meId&&String(r.name).trim()===lastName;
+    if(i>=KEEP&&!mine)return;
+    const row=document.createElement("div");row.className="row"+(i<3?" top":"")+(mine?" me":"");
+    [["n",i+1],["who",r.name+(mine?"（我）":"")],["a",r.acc+"%"],["c",r.correct+" 題"]].forEach(([c,t])=>{
       const s=document.createElement("span");s.className=c;s.textContent=t;row.appendChild(s)});
     if(r.wait){const w=document.createElement("i");w.textContent="等網路連上再送出";row.children[1].appendChild(w)}
     box.appendChild(row);
