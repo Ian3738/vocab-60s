@@ -99,6 +99,10 @@ input[type=text]:focus{box-shadow:0 0 0 3px var(--acc)}
 .opt.bad::after{content:"答錯";background:var(--no)}
 .opts.lock .opt{pointer-events:none}
 .quit{display:block;margin:20px auto 0}
+.voice{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:16px;padding:7px 16px}
+.voice[hidden]{display:none}
+.todo{margin:14px 0 0;padding:10px 14px;border:2px dashed var(--ink);border-radius:12px;background:var(--chip);font-size:16px;font-weight:700}
+.done{margin:0 0 12px;font-size:17px;font-weight:700;color:var(--ok)}
 
 /* 結算 */
 .rank{display:block;font-weight:800;font-size:48px;color:#C2553B;margin:4px 0 0;line-height:1.15}
@@ -167,6 +171,7 @@ body.playing main{padding-bottom:30px}
             <button type="button" data-v="en" aria-pressed="false"><b>英文選中文</b><span>apple → 蘋果</span></button>
             <button type="button" data-v="zh" aria-pressed="false"><b>中文選英文</b><span>蘋果 → apple</span></button>
           </div>
+          <p class="todo" id="todoNote" hidden></p>
           <p class="msg" id="startMsg"></p>
           <button class="go hand" type="submit">開始 60 秒挑戰</button>
         </form>
@@ -194,6 +199,7 @@ body.playing main{padding-bottom:30px}
       <div class="bar" id="barBox"><i id="barFill"></i></div>
       <div class="card b qcard" id="qCard">
         <p class="qword" id="qWord"></p>
+        <button class="ghost voice" type="button" id="voiceBtn" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>再聽一次</button>
       </div>
       <div class="opts" id="opts"></div>
       <button class="ghost quit" type="button" id="quitBtn">放棄這一局</button>
@@ -209,6 +215,7 @@ body.playing main{padding-bottom:30px}
           <p class="sub" id="endWho"></p>
           <div class="rank hand" id="endRank"></div>
           <p class="gap" id="endGap"></p>
+          <p class="done" id="doneNote" hidden></p>
           <div class="trio">
             <div class="t1"><small>答對題數</small><b id="eCorrect">0</b></div>
             <div class="t2"><small>正確率</small><b id="eAcc">0%</b></div>
@@ -221,6 +228,7 @@ body.playing main{padding-bottom:30px}
         </div>
         <div class="card narrow review" id="reviewBox" hidden>
           <h3 class="hand">這些單字再練習一下</h3>
+          <p class="note" style="margin:0 0 10px">下一輪會再出現，直到第一次就答對為止。</p>
           <ul id="reviewList"></ul>
         </div>
       </div>
@@ -355,6 +363,36 @@ function showRank(){
 
 /* ---------- 音效（短音，不含語音） ---------- */
 let ac=null;
+function getAc(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();return ac}
+
+/* ---------- 單字語音：audio/ 裡每個單字一個檔，題目是英文時念出來 ---------- */
+const AUDIO_BASE=location.protocol==="file:"?"https://ian3738.github.io/vocab-60s/audio/":"audio/";
+const slug=w=>w.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const voiceBuf=new Map();let voiceSrc=null,voiceSeq=0;
+function loadVoice(w){
+  const k=slug(w);
+  if(!voiceBuf.has(k))voiceBuf.set(k,fetch(AUDIO_BASE+k+".m4a").then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()})
+    .then(b=>new Promise((ok,no)=>getAc().decodeAudioData(b,ok,no))).catch(()=>{voiceBuf.delete(k);return null}));
+  return voiceBuf.get(k);
+}
+function stopVoice(){voiceSeq++;try{voiceSrc&&voiceSrc.stop()}catch(e){}voiceSrc=null}
+function speak(w){
+  stopVoice();if(!S.sound)return;
+  const my=voiceSeq;
+  loadVoice(w).then(buf=>{
+    if(!buf||my!==voiceSeq||!G||G.over)return;
+    try{const a=getAc(),src=a.createBufferSource();src.buffer=buf;src.connect(a.destination);src.start();voiceSrc=src}catch(e){}
+  });
+}
+
+/* ---------- 錯題本：答錯的單字記在這台裝置，下一輪混進新題目再考，第一次就答對才移除 ---------- */
+const reviewKey=()=>S.level+"|"+S.name;
+function getReview(){const all=store("vocab60:review")||{};return all[reviewKey()]||[]}
+function setReview(list){const all=store("vocab60:review")||{};if(list.length)all[reviewKey()]=list;else delete all[reviewKey()];store("vocab60:review",all)}
+function showTodo(){
+  const n=$("nameIn").value.trim(),keep=S.name;S.name=n;const c=n?getReview().length:0;S.name=keep;
+  $("todoNote").hidden=!c;if(c)$("todoNote").textContent=`上次還有 ${c} 個單字沒答對，這一輪會再出現。`;
+}
 function beep(freqs,dur=0.09){
   if(!S.sound)return;
   try{
@@ -401,17 +439,20 @@ function buildStart(){
 function syncStart(){
   $("levelSeg").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S.level));
   $("modeSeg").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S.mode));
-  watch();refreshBoards();
+  watch();refreshBoards();showTodo();
 }
 function refreshBoards(){
   renderBoard($("board1"),$("boardTitle1"),lastId);
   renderBoard($("board2"),$("boardTitle2"),lastId);
   if(lastId&&$("scrEnd").classList.contains("on"))showRank();
 }
-function syncSound(){$("soundBtn").setAttribute("aria-pressed",S.sound);$("soundBtn").textContent="音效："+(S.sound?"開":"關")}
+function syncSoundBtn(){$("voiceBtn").hidden=!(S.sound&&G&&!G.over&&G.cur&&G.cur.ai===1)}
+function syncSound(){syncSoundBtn();$("soundBtn").setAttribute("aria-pressed",S.sound);$("soundBtn").textContent="音效："+(S.sound?"開":"關")}
 function savePrefs(){store("vocab60:prefs",{level:S.level,mode:S.mode,name:S.name,sound:S.sound})}
 
 $("soundBtn").addEventListener("click",()=>{S.sound=!S.sound;syncSound();savePrefs();beep([660])});
+$("nameIn").addEventListener("input",showTodo);
+$("voiceBtn").addEventListener("click",()=>{if(G&&G.cur)speak(G.cur.w[0])});
 $("startForm").addEventListener("submit",e=>{
   e.preventDefault();
   const n=$("nameIn").value.trim();
@@ -434,8 +475,11 @@ if(TEACHER)$("clearBtn").hidden=false;
 /* ---------- 遊戲 ---------- */
 function startGame(){
   const pool=DATA[S.level];
+  const byEn=new Map(pool.map(w=>[w[0],w]));
+  const review=getReview().map(e=>byEn.get(e)).filter(Boolean);
   G={pool,deck:shuffle(pool.slice()),pos:0,correct:0,total:0,combo:0,best:0,wrong:[],lock:false,
-     endAt:performance.now()+SECONDS*1000,timer:null,cur:null,over:false};
+     review,recent:[],mastered:0,endAt:performance.now()+SECONDS*1000,timer:null,cur:null,over:false};
+  try{getAc()}catch(e){}
   $("sCorrect").textContent="0";$("sCombo").textContent="0";$("timeBox").classList.remove("hurry");$("barBox").classList.remove("hurry");drawMarks(0);
   show("scrPlay");nextQ();tick();G.timer=setInterval(tick,100);
 }
@@ -449,8 +493,17 @@ function tick(){
   if(left<=0)endGame(true);
 }
 function nextQ(){
-  if(G.pos>=G.deck.length){shuffle(G.deck);G.pos=0}
-  const w=G.deck[G.pos++];
+  /* 錯題和新題目混著出：有錯題時大約一半機率抽錯題，剛出過的四題內不重複 */
+  let w=null;
+  const cand=G.review.filter(x=>!G.recent.includes(x[0]));
+  if(cand.length&&Math.random()<(G.review.length>=6?0.5:0.4))w=cand[rand(cand.length)];
+  for(let t=0;!w&&t<50;t++){
+    if(G.pos>=G.deck.length){shuffle(G.deck);G.pos=0}
+    const c=G.deck[G.pos++];
+    if(!G.recent.includes(c[0]))w=c;
+  }
+  if(!w)w=G.deck[0];
+  G.recent.push(w[0]);if(G.recent.length>4)G.recent.shift();
   const opts=[w];let guard=0;
   while(opts.length<4&&guard++<800){
     const c=G.pool[rand(G.pool.length)];
@@ -460,6 +513,9 @@ function nextQ(){
   shuffle(opts);
   const qi=S.mode==="mix"?rand(2):S.mode==="en"?0:1, ai=1-qi;
   G.cur={w,opts,ai};
+  if(qi===0)speak(w[0]);else stopVoice();
+  $("voiceBtn").hidden=!(qi===0&&S.sound);
+  if(S.mode!=="zh")for(let k=0;k<3;k++){const nx=G.deck[G.pos+k];if(nx)loadVoice(nx[0])}
   const qw=$("qWord");qw.textContent=w[qi];
   qw.className="qword"+(qi===0?" en":"")+(w[qi].length>(qi===0?11:6)?" long":"");
   $("qCard").className="card b qcard";
@@ -477,13 +533,16 @@ function answer(i,btn){
   const ok=G.cur.opts[i]===G.cur.w;
   if(!ok){
     /* 答錯：留在同一題，這一格標答錯、不能再按；要選到對的才換題 */
-    if(!G.cur.missed){G.cur.missed=true;G.total++;G.wrong.push(G.cur.w)}
+    if(!G.cur.missed){G.cur.missed=true;G.total++;G.wrong.push(G.cur.w);
+      if(!G.review.includes(G.cur.w)){G.review.push(G.cur.w);setReview(G.review.map(x=>x[0]))}}
     G.combo=0;btn.classList.add("bad");btn.disabled=true;beep([196],0.16);
   }else{
     G.lock=true;$("opts").classList.add("lock");btn.classList.add("good");
     /* 第一次就答對才算分；先答錯再選對只是過關 */
     if(G.cur.missed){btn.classList.add("late");beep([660])}
-    else{G.total++;G.correct++;G.combo++;G.best=Math.max(G.best,G.combo);dingDong(G.combo%5===0)}
+    else{G.total++;G.correct++;G.combo++;G.best=Math.max(G.best,G.combo);dingDong(G.combo%5===0);
+      const at=G.review.indexOf(G.cur.w);
+      if(at>=0){G.review.splice(at,1);G.mastered++;setReview(G.review.map(x=>x[0]))}}
     setTimeout(()=>{if(G&&!G.over)nextQ()},G.cur.missed?320:170);
   }
   $("sCorrect").textContent=G.correct;$("sCombo").textContent=G.combo;drawMarks(Math.min(5,G.combo));
@@ -497,7 +556,7 @@ $("quitBtn").addEventListener("click",()=>{if(confirm("要放棄這一局嗎？�
 
 function endGame(save){
   if(!G||G.over)return;
-  G.over=true;clearInterval(G.timer);
+  G.over=true;clearInterval(G.timer);stopVoice();
   if(!save){G=null;show("scrStart");syncStart();return}
   beep([523,659,784],0.12);
   const acc=G.total?Math.round(G.correct/G.total*100):0;
@@ -509,8 +568,9 @@ function endGame(save){
   $("endWho").textContent=`${S.name}・${S.level} 字・${modeName(S.mode)}`;
   $("endRank").textContent=place>=0?`第 ${place+1} 名`:"未進榜";
   $("eCorrect").textContent=G.correct;$("eAcc").textContent=acc+"%";$("eCombo").textContent=G.best;
+  $("doneNote").hidden=!G.mastered;if(G.mastered)$("doneNote").textContent=`這一輪練熟了 ${G.mastered} 個之前答錯的單字`;
   const seen=new Set(),ul=$("reviewList");ul.innerHTML="";
-  G.wrong.forEach(w=>{if(seen.has(w[0]))return;seen.add(w[0]);
+  G.review.forEach(w=>{if(seen.has(w[0]))return;seen.add(w[0]);
     const li=document.createElement("li"),b=document.createElement("b");b.className="en";b.textContent=w[0];
     li.appendChild(b);li.appendChild(document.createTextNode(w[1]));ul.appendChild(li)});
   $("reviewBox").hidden=seen.size===0;
