@@ -28,6 +28,12 @@ header{display:flex;align-items:center;justify-content:space-between;padding:14p
 .brand h1{font-size:20px;margin:0;letter-spacing:.5px}
 .brand p{margin:2px 0 0;font-size:12px;color:var(--soft)}
 .ghost{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.top{display:flex;align-items:center;gap:10px}
+.net{font-size:13px;font-weight:700;padding:6px 12px;border-radius:99px;background:#fff;color:var(--soft);box-shadow:inset 0 0 0 2px var(--line)}
+.net.on{background:var(--ok-l);color:#15613F;box-shadow:none}
+.net.off{background:var(--no-l);color:#93311F;box-shadow:none}
+.row .who i{font-style:normal;font-weight:500;font-size:12px;color:var(--soft);margin-left:6px}
+.note{font-size:13px;color:var(--soft);margin:10px 0 0}
 .ghost[aria-pressed="false"]{color:var(--soft);background:transparent}
 main{flex:1;width:100%;max-width:980px;margin:0 auto;padding:6px 20px 40px}
 .screen{display:none}
@@ -118,7 +124,7 @@ h3 small{font-weight:500;color:var(--soft);font-size:13px}
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20"/><path d="M9 8h6M9 12h4"/></svg></div>
     <div><h1>單字 60 秒挑戰</h1><p>國小英語單字・限時選擇</p></div>
   </div>
-  <button class="ghost" id="soundBtn" aria-pressed="true">音效：開</button>
+  <div class="top"><span class="net" id="net">連線中</span><button class="ghost" id="soundBtn" aria-pressed="true">音效：開</button></div>
 </header>
 
 <main>
@@ -146,7 +152,8 @@ h3 small{font-weight:500;color:var(--soft);font-size:13px}
       <div class="card narrow">
         <h3><span id="boardTitle1">排行榜</span></h3>
         <div id="board1"></div>
-        <button class="ghost" type="button" id="clearBtn" style="display:block;margin:12px 0 0 auto">清空這個排行榜</button>
+        <p class="note">全班共用同一個排行榜，有人玩完就會自動更新。</p>
+        <button class="ghost" type="button" id="clearBtn" hidden style="margin:12px 0 0 auto">清空這個排行榜（老師）</button>
       </div>
     </div>
   </section>
@@ -214,7 +221,61 @@ let G=null, lastId=null;
 const rand=n=>Math.floor(Math.random()*n);
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
-const boardKey=()=>`vocab60:board:${S.level}:${S.mode}`;
+const DB="https://heart-tetris-battle-default-rtdb.asia-southeast1.firebasedatabase.app/vocab60/board";
+const TEACHER=new URLSearchParams(location.search).has("teacher");
+const boardKey=()=>`${S.level}-${S.mode}`;
+const cacheKey=k=>`vocab60:cache:${k}`;
+const pending=()=>store("vocab60:pending")||[];
+let live={key:null,es:null,data:{},ok:false}, flushing=false;
+
+/* ---------- 雲端排行榜：即時收、成績送不出去就先留在這台 ---------- */
+function setNet(){const n=$("net");n.className="net "+(live.ok?"on":"off");n.textContent=live.ok?"已連線":"未連線"}
+function watch(){
+  const key=boardKey();
+  if(live.key===key&&live.es)return;
+  if(live.es)live.es.close();
+  live={key,es:null,data:store(cacheKey(key))||{},ok:false};
+  try{
+    const es=new EventSource(`${DB}/${key}.json`);live.es=es;
+    const apply=(e,patch)=>{
+      if(live.es!==es)return;
+      const m=JSON.parse(e.data),parts=m.path.split("/").filter(Boolean);
+      if(!parts.length){if(patch)Object.assign(live.data,m.data||{});else live.data=m.data||{}}
+      else if(parts.length===1){if(m.data===null)delete live.data[parts[0]];else live.data[parts[0]]=m.data}
+      live.ok=true;store(cacheKey(key),live.data);setNet();refreshBoards();
+    };
+    es.addEventListener("put",e=>apply(e,false));
+    es.addEventListener("patch",e=>apply(e,true));
+    es.onopen=()=>{if(live.es===es){live.ok=true;setNet();flush()}};
+    es.onerror=()=>{if(live.es===es){live.ok=false;setNet()}};
+  }catch(e){}
+  setNet();
+}
+function listFor(key){
+  const src=key===live.key?live.data:(store(cacheKey(key))||{});
+  const arr=Object.entries(src).map(([id,r])=>Object.assign({id},r));
+  pending().filter(p=>p.key===key).forEach(p=>arr.push(Object.assign({id:p.id,wait:true},p.rec)));
+  arr.forEach(r=>{r.acc=r.total?Math.round(r.correct/r.total*100):0});
+  sortBoard(arr);return arr;
+}
+async function flush(){
+  if(flushing)return;flushing=true;
+  try{
+    for(const p of pending()){
+      let done=false;
+      try{
+        const r=await fetch(`${DB}/${p.key}.json`,{method:"POST",body:JSON.stringify(p.rec)});
+        if(r.ok){const j=await r.json();done=true;
+          if(lastId===p.id)lastId=j.name;
+          if(live.key===p.key&&!live.data[j.name]){live.data[j.name]=p.rec;store(cacheKey(p.key),live.data)}}
+        else if(r.status===400||r.status===401||r.status===403)done=true;
+      }catch(e){break}
+      if(!done)break;
+      store("vocab60:pending",pending().filter(x=>x.id!==p.id));
+    }
+  }finally{flushing=false;refreshBoards()}
+}
+window.addEventListener("online",flush);
 const modeName=m=>m==="mix"?"混合出題":m==="en"?"英文選中文":"中文選英文";
 function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));window.scrollTo(0,0)}
 
@@ -250,7 +311,15 @@ function buildStart(){
 function syncStart(){
   $("levelSeg").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S.level));
   $("modeSeg").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S.mode));
-  renderBoard($("board1"),$("boardTitle1"),null);
+  watch();refreshBoards();
+}
+function refreshBoards(){
+  renderBoard($("board1"),$("boardTitle1"),lastId);
+  renderBoard($("board2"),$("boardTitle2"),lastId);
+  if(lastId&&$("scrEnd").classList.contains("on")){
+    const place=listFor(boardKey()).findIndex(r=>r.id===lastId);
+    if(place>=0)$("endRank").textContent=`第 ${place+1} 名`;
+  }
 }
 function syncSound(){$("soundBtn").setAttribute("aria-pressed",S.sound);$("soundBtn").textContent="音效："+(S.sound?"開":"關")}
 function savePrefs(){store("vocab60:prefs",{level:S.level,mode:S.mode,name:S.name,sound:S.sound})}
@@ -263,13 +332,17 @@ $("startForm").addEventListener("submit",e=>{
   $("startMsg").textContent="";S.name=n;savePrefs();startGame();
 });
 $("clearBtn").addEventListener("click",()=>{
-  const list=store(boardKey())||[];
+  const key=boardKey(),list=listFor(key);
   if(!list.length)return;
-  if(confirm(`要清空「${S.level} 字・${modeName(S.mode)}」的排行榜嗎？共 ${list.length} 筆，清掉就找不回來。`)){
-    try{localStorage.removeItem(boardKey())}catch(e){}
-    syncStart();
-  }
+  if(!confirm(`要清空「${S.level} 字・${modeName(S.mode)}」的排行榜嗎？共 ${list.length} 筆，全班的紀錄都會清掉，找不回來。`))return;
+  fetch(`${DB}/${key}.json`,{method:"DELETE"}).then(r=>{
+    if(!r.ok)throw 0;
+    store("vocab60:pending",pending().filter(p=>p.key!==key));
+    if(live.key===key)live.data={};
+    store(cacheKey(key),{});lastId=null;refreshBoards();
+  }).catch(()=>alert("清空失敗，請確認網路連線後再試一次。"));
 });
+if(TEACHER)$("clearBtn").hidden=false;
 
 /* ---------- 遊戲 ---------- */
 function startGame(){
@@ -339,11 +412,11 @@ function endGame(save){
   if(!save){G=null;show("scrStart");syncStart();return}
   beep([523,659,784],0.12);
   const acc=G.total?Math.round(G.correct/G.total*100):0;
-  const rec={id:Date.now()+"-"+rand(1e6),name:S.name,correct:G.correct,total:G.total,acc,combo:G.best,ts:Date.now()};
-  let list=store(boardKey())||[];
-  list.push(rec);sortBoard(list);list=list.slice(0,KEEP);store(boardKey(),list);
-  lastId=rec.id;
-  const place=list.findIndex(r=>r.id===rec.id);
+  const rec={name:S.name,correct:G.correct,total:G.total,combo:G.best,ts:Date.now()};
+  const pid="p"+Date.now()+"-"+rand(1e6);
+  store("vocab60:pending",pending().concat([{id:pid,key:boardKey(),rec}]));
+  lastId=pid;
+  const place=listFor(boardKey()).findIndex(r=>r.id===pid);
   $("endWho").textContent=`${S.name}・${S.level} 字・${modeName(S.mode)}`;
   $("endRank").textContent=place>=0?`第 ${place+1} 名`:"未進榜";
   $("eCorrect").textContent=G.correct;$("eAcc").textContent=acc+"%";$("eCombo").textContent=G.best;
@@ -352,8 +425,7 @@ function endGame(save){
     const li=document.createElement("li"),b=document.createElement("b");b.className="en";b.textContent=w[0];
     li.appendChild(b);li.appendChild(document.createTextNode(w[1]));ul.appendChild(li)});
   $("reviewBox").hidden=seen.size===0;
-  renderBoard($("board2"),$("boardTitle2"),lastId);
-  show("scrEnd");
+  show("scrEnd");refreshBoards();flush();
 }
 $("againBtn").addEventListener("click",startGame);
 $("homeBtn").addEventListener("click",()=>{show("scrStart");syncStart();$("nameIn").select()});
@@ -361,16 +433,18 @@ $("homeBtn").addEventListener("click",()=>{show("scrStart");syncStart();$("nameI
 /* ---------- 排行榜：先比答對題數，再比正確率 ---------- */
 function sortBoard(l){l.sort((a,b)=>b.correct-a.correct||b.acc-a.acc||a.ts-b.ts)}
 function renderBoard(box,title,meId){
-  const list=store(boardKey())||[];
+  const list=listFor(boardKey());
   title.innerHTML="";
   title.appendChild(document.createTextNode(`排行榜・${S.level} 字・${modeName(S.mode)} `));
   const sm=document.createElement("small");sm.textContent=`${list.length} 筆紀錄`;title.appendChild(sm);
   box.innerHTML="";
   if(!list.length){const d=document.createElement("div");d.className="empty";d.textContent="還沒有紀錄，來當第一個上榜的人。";box.appendChild(d);return}
   list.forEach((r,i)=>{
+    if(i>=KEEP&&r.id!==meId)return;
     const row=document.createElement("div");row.className="row"+(i<3?" top":"")+(r.id===meId?" me":"");
     [["n",i+1],["who",r.name+(r.id===meId?"（我）":"")],["a",r.acc+"%"],["c",r.correct+" 題"]].forEach(([c,t])=>{
       const s=document.createElement("span");s.className=c;s.textContent=t;row.appendChild(s)});
+    if(r.wait){const w=document.createElement("i");w.textContent="等網路連上再送出";row.children[1].appendChild(w)}
     box.appendChild(row);
   });
 }

@@ -1,0 +1,85 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "mw": {
+      "$room": {
+        ".validate": "$room.matches(/^[0-9]{4}$/)",
+        "state": {
+          ".read": true,
+          ".write": true,
+          ".validate": "newData.isString() && newData.val().length < 120000"
+        },
+        "inbox": {
+          ".read": true,
+          ".write": "!newData.exists()",
+          "$id": {
+            ".write": true,
+            ".validate": "newData.isString() && newData.val().length < 400"
+          }
+        }
+      }
+    },
+    "tg": {
+      "$room": {
+        ".validate": "$room.matches(/^[0-9]{4}$/)",
+        "state": {
+          ".read": true,
+          ".write": true,
+          ".validate": "newData.isString() && newData.val().length < 400000"
+        },
+        "assets": {
+          ".read": true,
+          ".write": true,
+          ".validate": "newData.isString() && newData.val().length < 3000000"
+        },
+        "inbox": {
+          ".read": true,
+          ".write": "!newData.exists()",
+          "$id": {
+            ".write": true,
+            ".validate": "newData.isString() && newData.val().length < 4000"
+          }
+        }
+      }
+    },
+    "tv": {
+      "battle": {
+        "$id": {
+          ".read": true,
+          ".write": true,
+          ".validate": "$id.matches(/^[A-Z0-9-]{1,40}$/) && newData.isString() && newData.val().length <= 200000"
+        }
+      },
+      "race": {
+        "$id": {
+          ".read": true,
+          ".write": true,
+          ".validate": "$id.matches(/^[A-Z0-9-]{1,40}$/) && newData.isString() && newData.val().length <= 200000"
+        }
+      },
+      "stats": {
+        ".read": true,
+        "$id": {
+          ".read": true,
+          ".write": true,
+          ".validate": "$id.matches(/^[^.#$\\[\\]\\/]{1,64}$/) && newData.isString() && newData.val().length <= 4000"
+        }
+      },
+      "tasks": {
+        "$task": {
+          ".write": "!newData.exists()",
+          "results": {
+            ".read": true,
+            "$id": {
+              ".read": true,
+              ".write": true,
+              ".validate": "$task.matches(/^[A-Z0-9-]{1,40}$/) && $id.matches(/^[^.#$\\[\\]\\/]{1,64}$/) && newData.isString() && newData.val().length <= 20000"
+            }
+          }
+        }
+      }
+    }
+  }
+}
+

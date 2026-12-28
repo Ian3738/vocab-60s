@@ -1,0 +1,151 @@
+1.    a      一個       41.   six            六（6）
+2.    I      我        42.   tea            茶
+3.    an     一個       43.   ten            十（10）
+4.    go     去        44.   two            二（2）
+5.    he     他        45.   yes            是的；對
+6.    in     在…裡面     46.   you            你（們）
+7.    it     它；牠      47.   blue           藍色
+8.    me     我        48.   book           書
+9.    my     我的       49.   cake           蛋糕
+10.   no     不        50.   cold           冷的
+11.   OK     好的       51.   cook           煮；廚師
+12.   on     在…上面     52.   desk           桌
+13.   we     我們       53.   fish           魚
+14.   I am   我是       54.   five           五（5）
+15.   big    大的       55.   foot           腳
+16.   boy    男孩       56.   four           四（4）
+17.   bus    公車（巴士）   57.   girl           女孩
+18.   car    汽車       58.   good           好
+19.   cat    貓        59.   hair           頭髮
+20.   dog    狗        60.   hand           手
+21.   ear    耳朵       61.   he is/she is   他是 / 她是
+22.   eat    吃        62.   head           頭
+23.   egg    蛋        63.   home           家
+24.   eye    眼睛       64.   like           喜歡
+25.   fat    胖的       65.   lion           獅子
+26.   hat    帽子       66.   milk           牛奶
+27.   her    她的       67.   name           名字
+28.   his    他的       68.   nine           九（9）
+29.   hot    熱的       69.   nose           鼻子
+30.   leg    腿        70.   park           公園
+31.   new    新的       71.   play           玩
+32.   old    舊的（老的）   72.   read           閱讀
+33.   one    一（1）     73.   sing           唱歌
+34.   pen    筆        74.   tall           高的
+35.   pig    豬        75.   they           他們
+36.   red    紅色       76.   your           你的
+37.   run    跑        77.   apple          蘋果
+38.   sad    悲傷的      78.   black          黑色
+39.   see    看        79.   brown          棕色
+40.   she    她        80.   chair          椅子
+81.    eight         八（8）     121.   afternoon   下午
+82.    green         綠色       122.   evening     傍晚
+83.    happy         快樂的      123.   fine        美好的
+84.    he has        他有       124.   night       晚上
+85.    hello         哈囉       125.   thank       謝謝
+86.    I have        我有       126.   computer    電腦
+87.    juice         果汁       127.   marker      馬克筆
+88.    mouth         嘴巴       128.   notebook    筆記本
+89.    pizza         披薩       129.   dad         爸爸
+90.    ruler         尺        130.   mom         媽媽
+91.    seven         七（7）     131.   grandma     祖母（奶奶；外婆）
+92.    shoe          鞋子       132.   grandpa     祖父（爺爺；外公）
+93.    short         矮的       133.   classmate   同學
+94.    sleep         睡        134.   arm         手臂
+95.    small         小的       135.   feet        腳（複數）
+96.    three         三（3）     136.   bread       麵包
+97.    tiger         老虎       137.   hamburger   漢堡
+98.    water         水        138.   hot dog     熱狗
+99.    white         白色       139.   ice cream   冰淇淋
+100.   banana        香蕉       140.   sandwich    三明治
+101.   eraser        橡皮擦      141.   soup        湯
+102.   father        爸爸       142.   breakfast   早餐
+103.   friend        朋友       143.   dinner      晚餐
+104.   jacket        夾克       144.   lunch       午餐
+105.   mother        媽媽       145.   animal      動物
+106.   orange        橘色       146.   bear        熊
+107.   pencil        鉛筆       147.   bird        鳥
+108.   school        學校       148.   chicken     小雞
+109.   sister        姊妹       149.   elephant    大象
+110.   yellow        黃色       150.   monkey      猴子
+111.   you are       你是       151.   rabbit      兔子
+112.   book bag      書包       152.   snake       蛇
+113.   brother       兄弟       153.   zoo         動物園
+114.   goodbye       再見       154.   eleven      十一（11）
+115.   morning       早上       155.   twelve      十二（12）
+116.   student       學生       156.   zero        零（0）
+117.   teacher       老師       157.   bathroom    浴室
+118.   pencil box    鉛筆盒      158.   bedroom     臥室
+119.   grandfather   祖父（外公）   159.   bookstore   書店
+120.   grandmother   祖母（外婆）   160.   classroom   教室
+161.   kitchen       廚房     201.   open         打開
+162.   library       圖書館    202.   study        學習
+163.   living room   客廳     203.   swim         游泳
+164.   store         商店     204.   take         拿
+165.   supermarket   超商     205.   talk         說話
+166.   color         顏色     206.   walk         走路
+167.   pink          粉紅     207.   want         想要
+168.   purple        紫      208.   wash         洗
+169.   dress         洋裝     209.   watch        看
+170.   shirt         襯衫     210.   write        寫
+171.   shorts        短褲     211.   bike         單車
+172.   T-shirt       運動衫    212.   taxi         計程車
+173.   bad           壞的     213.   train        火車
+174.   beautiful     漂亮的    214.   how          如何
+175.   clean         乾淨的    215.   what         什麼
+176.   cloudy        多雲的    216.   when         什麼時候
+177.   cool          涼爽的    217.   where        在哪裡
+178.   cute          可愛的    218.   who          誰
+179.   handsome      英俊的    219.   art          美術
+180.   long          長的     220.   Chinese      中文
+181.   nice          不錯的    221.   English      英文
+182.   rainy         下雨的    222.   math         數學
+183.   smart         聰明的    223.   P.E.         體育
+184.   sunny         大太陽的   224.   baseball     棒球
+185.   thin          瘦的     225.   basketball   籃球
+186.   warm          溫暖的    226.   dodgeball    躲避球
+187.   windy         有風的    227.   doctor       醫生
+188.   close         關上     228.   fall         秋天
+189.   come          來      229.   spring       春天
+190.   cook          煮；廚師   230.   summer       夏天
+191.   cut           切      231.   winter       冬天
+192.   dance         跳舞     232.   January      一月
+193.   draw          畫畫     233.   February     二月
+194.   drink         喝      234.   March        三月
+195.   fly           飛      235.   April        四月
+196.   get up        起床     236.   May          五月
+197.   help          幫助     237.   June         六月
+198.   listen        聽      238.   July         七月
+199.   look          看      239.   August       八月
+200.   meet          遇見     240.   September    九月
+241.   October      十月      271.   day         天
+242.   November     十一月     272.   do          做
+243.   December     十二月     273.   does        做
+244.   Monday       星期一     274.   dollar      元
+245.   Tuesday      星期二     275.   flower      花
+246.   Wednesday    星期三     276.   great       很棒
+247.   Thursday     星期四     277.   here        這裡
+248.   Friday       星期五     278.   key         鑰匙
+249.   Saturday     星期六     279.   kite        風箏
+250.   Sunday       星期日     280.   may         可以
+251.   at           在       281.   not         不是
+252.   by           旁邊      282.   some        一些
+253.   out          向外      283.   table       桌子
+254.   outside      外面      284.   telephone   電話
+255.   under        在下面     285.   that        那
+256.   angry        生氣的     286.   the         這；那
+257.   hungry       飢餓的     287.   there       那裡
+258.   sick         生病的     288.   these       這些
+259.   sorry        抱歉的     289.   this        這
+260.   thirsty      口渴的     290.   those       那些
+261.   tired        疲倦的     291.   today       今天
+262.   and          和       292.   too         太
+263.   bag          袋子      293.   toy         玩具
+264.   ball         球       294.   tree        樹
+265.   bed          床       295.   TV          電視
+266.   birthday     生日      296.   very        非常
+267.   box          盒子      297.   weather     天氣
+268.   can          能       298.   window      窗戶
+269.   CD           CD 唱片   299.   way         道路，通路
+270.   comic book   漫畫書     300.   Mr.         先生
+
