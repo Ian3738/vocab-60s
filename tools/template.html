@@ -75,8 +75,6 @@ input[type=text]:focus{box-shadow:0 0 0 3px var(--acc)}
 .stats small{display:block;font-size:15px}
 .stats b{font-size:38px;line-height:1.05;font-variant-numeric:tabular-nums}
 #sCorrect{color:var(--ok)} #sCombo{color:#C2553B}
-.marks{display:flex;align-items:center}
-.marks svg{display:block}
 .bar{height:16px;border:2.5px solid var(--ink);border-radius:99px;background:var(--paper);margin:12px 6px;overflow:hidden}
 .bar i{display:block;height:100%;width:100%;background:var(--acc);transform-origin:left}
 .bar.hurry i{background:var(--no)}
@@ -146,7 +144,7 @@ body.playing main{padding-bottom:30px}
   header{padding:12px 14px 6px}.brand h1,body.playing .brand h1{font-size:21px;letter-spacing:0;white-space:nowrap}.brand p{display:none}.top{gap:6px}.net,.ghost{white-space:nowrap;font-size:13px;padding:6px 10px}
   main{padding:8px 14px 110px}.card{padding:18px}
   .opts{gap:12px;margin-top:14px}
-  .hud{padding:8px 16px}.time b{font-size:40px;min-width:50px}.stats{gap:14px}.stats b{font-size:28px}.marks{display:none}
+  .hud{padding:8px 16px}.time b{font-size:40px;min-width:50px}.stats{gap:14px}.stats b{font-size:28px}
   .opt.good::after,.opt.bad::after{font-size:13px;padding:2px 8px;right:8px;top:6px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -198,7 +196,6 @@ body.playing main{padding-bottom:30px}
       <div class="card hud">
         <div class="time" id="timeBox"><b id="sTime">60</b><span>秒</span></div>
         <div class="stats">
-          <div class="marks" id="marks"></div>
           <div><small>答對</small><b id="sCorrect">0</b></div>
           <div><small>連擊</small><b id="sCombo">0</b></div>
         </div>
@@ -360,12 +357,6 @@ function sceneSvg(quiet){
   return s+"</svg>";
 }
 function buildScene(){$("scene").innerHTML=`<div class="sc full">${sceneSvg(false)}</div><div class="sc quiet">${sceneSvg(true)}</div>`}
-/* 計分列的星星：連續答對幾題就亮幾顆，最多五顆，答錯全部熄掉 */
-function drawMarks(n){
-  let o='<svg width="150" height="30" viewBox="0 0 150 30" role="img" aria-label="連續答對 '+n+' 題">';
-  for(let i=0;i<5;i++)o+=`<path d="${starPath(15+i*30,15,12)}" fill="${i<n?"#FF967A":"none"}" stroke="#142B40" stroke-width="1.6" stroke-linejoin="round" opacity="${i<n?1:.35}"/>`;
-  $("marks").innerHTML=o+"</svg>";
-}
 /* 名次與「差幾題」 */
 function showRank(){
   const list=listFor(boardKey()),place=list.findIndex(r=>r.id===lastId);
@@ -526,7 +517,7 @@ function startGame(){
      review,streak,asked:new Set(),mastered:0,learned:[],endAt:performance.now()+SECONDS*1000,timer:null,cur:null,over:false};
   try{getAc()}catch(e){}
   if(S.sound)unlockVoice();
-  $("sCorrect").textContent="0";$("sCombo").textContent="0";$("timeBox").classList.remove("hurry");$("barBox").classList.remove("hurry");drawMarks(0);
+  $("sCorrect").textContent="0";$("sCombo").textContent="0";$("timeBox").classList.remove("hurry");$("barBox").classList.remove("hurry");
   show("scrPlay");nextQ();tick();G.timer=setInterval(tick,100);
 }
 function tick(){
@@ -604,7 +595,7 @@ function answer(i,btn){
       }}
     setTimeout(()=>{if(G&&!G.over)nextQ()},G.cur.missed?320:170);
   }
-  $("sCorrect").textContent=G.correct;$("sCombo").textContent=G.combo;drawMarks(Math.min(5,G.combo));
+  $("sCorrect").textContent=G.correct;$("sCombo").textContent=G.combo;
 }
 document.addEventListener("keydown",e=>{
   if(!$("scrPlay").classList.contains("on"))return;
