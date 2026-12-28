@@ -368,20 +368,31 @@ function getAc(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();i
 /* ---------- 單字語音：audio/ 裡每個單字一個檔，題目是英文時念出來 ---------- */
 const AUDIO_BASE=location.protocol==="file:"?"https://ian3738.github.io/vocab-60s/audio/":"audio/";
 const slug=w=>w.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
-const voiceBuf=new Map();let voiceSrc=null,voiceSeq=0;
+/* 用一個共用的播放器念單字：平板、手機在靜音鍵開著時，這種播放方式仍然有聲音。
+   開始鍵按下時先放一小段無聲，之後換單字就能自動播放 */
+const voiceEl=new Audio();voiceEl.preload="auto";voiceEl.setAttribute("playsinline","");
+const SILENT="data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==";
+const voiceUrl=new Map();let voiceSrc=null,voiceSeq=0;
+function unlockVoice(){try{voiceEl.src=SILENT;const p=voiceEl.play();if(p)p.catch(()=>{})}catch(e){}}
 function loadVoice(w){
   const k=slug(w);
-  if(!voiceBuf.has(k))voiceBuf.set(k,fetch(AUDIO_BASE+k+".m4a").then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()})
-    .then(b=>new Promise((ok,no)=>getAc().decodeAudioData(b,ok,no))).catch(()=>{voiceBuf.delete(k);return null}));
-  return voiceBuf.get(k);
+  if(!voiceUrl.has(k))voiceUrl.set(k,fetch(AUDIO_BASE+k+".m4a").then(r=>{if(!r.ok)throw 0;return r.blob()})
+    .then(b=>URL.createObjectURL(b)).catch(()=>{voiceUrl.delete(k);return null}));
+  return voiceUrl.get(k);
 }
-function stopVoice(){voiceSeq++;try{voiceSrc&&voiceSrc.stop()}catch(e){}voiceSrc=null}
+function stopVoice(){voiceSeq++;try{voiceEl.pause()}catch(e){}try{voiceSrc&&voiceSrc.stop()}catch(e){}voiceSrc=null}
+/* 共用播放器被瀏覽器擋下時，改走另一條路播放 */
+function speakFallback(url,my){
+  fetch(url).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>getAc().decodeAudioData(b,ok,no))).then(buf=>{
+    if(my!==voiceSeq)return;const a=getAc(),src=a.createBufferSource();src.buffer=buf;src.connect(a.destination);src.start();voiceSrc=src;
+  }).catch(()=>{});
+}
 function speak(w){
   stopVoice();if(!S.sound)return;
   const my=voiceSeq;
-  loadVoice(w).then(buf=>{
-    if(!buf||my!==voiceSeq||!G||G.over)return;
-    try{const a=getAc(),src=a.createBufferSource();src.buffer=buf;src.connect(a.destination);src.start();voiceSrc=src}catch(e){}
+  loadVoice(w).then(url=>{
+    if(!url||my!==voiceSeq||!G||G.over)return;
+    try{voiceEl.src=url;const p=voiceEl.play();if(p)p.catch(()=>{if(my===voiceSeq)speakFallback(url,my)})}catch(e){speakFallback(url,my)}
   });
 }
 
@@ -480,6 +491,7 @@ function startGame(){
   G={pool,deck:shuffle(pool.slice()),pos:0,correct:0,total:0,combo:0,best:0,wrong:[],lock:false,
      review,asked:new Set(),mastered:0,endAt:performance.now()+SECONDS*1000,timer:null,cur:null,over:false};
   try{getAc()}catch(e){}
+  if(S.sound)unlockVoice();
   $("sCorrect").textContent="0";$("sCombo").textContent="0";$("timeBox").classList.remove("hurry");$("barBox").classList.remove("hurry");drawMarks(0);
   show("scrPlay");nextQ();tick();G.timer=setInterval(tick,100);
 }
