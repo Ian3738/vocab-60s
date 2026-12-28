@@ -373,7 +373,8 @@ const slug=w=>w.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const voiceEl=new Audio();voiceEl.preload="auto";voiceEl.setAttribute("playsinline","");
 const SILENT="data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==";
 const voiceUrl=new Map();let voiceSrc=null,voiceSeq=0;
-function unlockVoice(){try{voiceEl.src=SILENT;const p=voiceEl.play();if(p)p.catch(()=>{})}catch(e){}}
+let voiceReady=Promise.resolve();
+function unlockVoice(){try{voiceEl.src=SILENT;const p=voiceEl.play();voiceReady=p?p.catch(()=>{}):Promise.resolve()}catch(e){voiceReady=Promise.resolve()}}
 function loadVoice(w){
   const k=slug(w);
   if(!voiceUrl.has(k))voiceUrl.set(k,fetch(AUDIO_BASE+k+".m4a").then(r=>{if(!r.ok)throw 0;return r.blob()})
@@ -390,7 +391,7 @@ function speakFallback(url,my){
 function speak(w){
   stopVoice();if(!S.sound)return;
   const my=voiceSeq;
-  loadVoice(w).then(url=>{
+  Promise.all([loadVoice(w),voiceReady]).then(([url])=>{
     if(!url||my!==voiceSeq||!G||G.over)return;
     try{voiceEl.src=url;const p=voiceEl.play();if(p)p.catch(()=>{if(my===voiceSeq)speakFallback(url,my)})}catch(e){speakFallback(url,my)}
   });
