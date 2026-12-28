@@ -31,6 +31,23 @@ for e,z in d['1200']:
     c.append((e,z))
 assert len(c)==1211
 out={'300':a,'600':b,'1200':c}
+D={'零':0,'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9}
+def num(z):
+    m=re.fullmatch(r'.+（(\d+)）',z)
+    if m: return m.group(1)
+    if not re.fullmatch(r'[零一二三四五六七八九十百千]+',z): return z
+    if z in D: return str(D[z])
+    m=re.fullmatch(r'([一二三四五六七八九])?千',z)
+    if m: return str((D[m.group(1)] if m.group(1) else 1)*1000)
+    m=re.fullmatch(r'([一二三四五六七八九])?百',z)
+    if m: return str((D[m.group(1)] if m.group(1) else 1)*100)
+    m=re.fullmatch(r'([一二三四五六七八九])?十([一二三四五六七八九])?',z)
+    if m: return str((D[m.group(1)] if m.group(1) else 1)*10+(D[m.group(2)] if m.group(2) else 0))
+    return z
+for k in out:
+    new=[(e,num(z)) for e,z in out[k]]
+    print(k,'數字題',[(e,z0,z1) for (e,z0),(_,z1) in zip(out[k],new) if z0!=z1])
+    out[k]=new
 for k,v in out.items():
     assert all(e and z for e,z in v),k
     es=[e for e,_ in v]; print(k,len(v),'重複英文',sorted({e for e in es if es.count(e)>1}))

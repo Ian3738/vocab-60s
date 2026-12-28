@@ -94,6 +94,8 @@ input[type=text]:focus{box-shadow:0 0 0 3px var(--acc)}
 .opt.bad{background:var(--noL);border-color:var(--no);color:var(--no);box-shadow:5px 6px 0 var(--no);animation:shake .25s}
 .opt.good::after,.opt.bad::after{position:absolute;right:14px;top:10px;font-size:16px;font-weight:800;color:#fff;border-radius:99px;padding:3px 12px}
 .opt.good::after{content:"答對";background:var(--ok)}
+.opt.late::after{content:"過關"}
+.opt:disabled{cursor:default;opacity:.75}
 .opt.bad::after{content:"答錯";background:var(--no)}
 .opts.lock .opt{pointer-events:none}
 .quit{display:block;margin:20px auto 0}
@@ -153,7 +155,7 @@ body.playing main{padding-bottom:30px}
     <div class="grid2 wide">
       <div class="card narrow">
         <h2 class="hand">準備開始</h2>
-        <p class="sub">60 秒內答對越多題越好，答錯會中斷連擊。</p>
+        <p class="sub">要選到對的才會換下一題；第一次就答對才算分。</p>
         <form id="startForm" autocomplete="off">
           <label class="f" for="nameIn">輸入你的姓名</label>
           <input type="text" id="nameIn" maxlength="16" placeholder="例如：王小明">
@@ -471,15 +473,20 @@ function nextQ(){
   G.lock=false;
 }
 function answer(i,btn){
-  if(!G||G.over||G.lock)return;
-  G.lock=true;$("opts").classList.add("lock");
+  if(!G||G.over||G.lock||btn.disabled)return;
   const ok=G.cur.opts[i]===G.cur.w;
-  G.total++;
-  if(ok){G.correct++;G.combo++;G.best=Math.max(G.best,G.combo);dingDong(G.combo%5===0)}
-  else{G.combo=0;G.wrong.push(G.cur.w);beep([196],0.16)}
-  btn.classList.add(ok?"good":"bad");
+  if(!ok){
+    /* 答錯：留在同一題，這一格標答錯、不能再按；要選到對的才換題 */
+    if(!G.cur.missed){G.cur.missed=true;G.total++;G.wrong.push(G.cur.w)}
+    G.combo=0;btn.classList.add("bad");btn.disabled=true;beep([196],0.16);
+  }else{
+    G.lock=true;$("opts").classList.add("lock");btn.classList.add("good");
+    /* 第一次就答對才算分；先答錯再選對只是過關 */
+    if(G.cur.missed){btn.classList.add("late");beep([660])}
+    else{G.total++;G.correct++;G.combo++;G.best=Math.max(G.best,G.combo);dingDong(G.combo%5===0)}
+    setTimeout(()=>{if(G&&!G.over)nextQ()},G.cur.missed?320:170);
+  }
   $("sCorrect").textContent=G.correct;$("sCombo").textContent=G.combo;drawMarks(Math.min(5,G.combo));
-  setTimeout(()=>{if(G&&!G.over)nextQ()},ok?170:420);
 }
 document.addEventListener("keydown",e=>{
   if(!$("scrPlay").classList.contains("on"))return;
