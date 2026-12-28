@@ -109,6 +109,28 @@
             }
           }
         }
+      },
+      "review": {
+        "$level": {
+          ".read": true,
+          ".validate": "$level.matches(/^(300|600|1200)$/)",
+          "$key": {
+            ".write": true,
+            ".validate": "newData.hasChildren(['name','w','ts'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16"
+            },
+            "w": {
+              ".validate": "newData.isString() && newData.val().length < 20000"
+            },
+            "ts": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
       }
     }
   }

@@ -106,6 +106,18 @@ body.drill .drillbar{display:flex}
 body.drill .hud,body.drill .bar,body.drill .quit{display:none}
 .midmsg{font-size:20px;font-weight:700;margin:6px 0 0}
 .review li small{display:block;font-size:12px;color:var(--soft);font-weight:700;margin-top:3px}
+.tbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px}
+.tbtns[hidden]{display:none}
+.classtabs{max-width:420px;margin:6px 0 4px}
+.cbox{border:2px solid var(--ink);border-radius:14px;background:#fff;padding:12px 14px;margin-top:12px}
+.cbox h4{margin:0 0 8px;font-size:19px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.cbox h4 small{font-size:13px;font-weight:500;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1.5px solid var(--ink);border-radius:10px;padding:4px 10px;font-size:15px;background:var(--noL)}
+.chip b{font-size:17px;margin-right:6px}
+.chip i{font-style:normal;font-size:12px;color:var(--soft);margin-left:6px}
+.chip.top{background:var(--chip)}
+.cbox .allok{color:var(--ok);font-weight:700;font-size:15px}
 .todo{margin:14px 0 0;padding:10px 14px;border:2px dashed var(--ink);border-radius:12px;background:var(--chip);font-size:16px;font-weight:700}
 .done{margin:0 0 12px;font-size:17px;font-weight:700;color:var(--ok)}
 
@@ -184,7 +196,7 @@ body.playing main{padding-bottom:30px}
         <h3 class="hand"><span id="boardTitle1">排行榜</span></h3>
         <div id="board1"></div>
         <p class="note">全班共用同一個排行榜，有人玩完就會自動更新。</p>
-        <button class="ghost" type="button" id="clearBtn" hidden style="margin:12px 0 0 auto">清空這個排行榜（老師）</button>
+        <div class="tbtns" id="teacherBtns" hidden><button class="ghost" type="button" id="classBtn">看學生還沒學會的單字</button><button class="ghost" type="button" id="clearBtn">清空這個排行榜（老師）</button></div>
       </div>
     </div>
   </section>
@@ -211,6 +223,18 @@ body.playing main{padding-bottom:30px}
   </section>
 
   <!-- 結算 -->
+  <!-- 老師：每個學生還沒學會的單字 -->
+  <section class="screen" id="scrClass">
+    <div class="card">
+      <h3 class="hand"><span>學生還沒學會的單字</span><button class="ghost" type="button" id="classBack">回到開始畫面</button></h3>
+      <div class="seg c3 classtabs" id="classTabs"></div>
+      <p class="note" id="classNote"></p>
+      <div id="classTop"></div>
+      <div id="classList"></div>
+      <button class="ghost" type="button" id="classReload" style="margin-top:14px">重新整理</button>
+    </div>
+  </section>
+
   <!-- 時間到，先練錯題 -->
   <section class="screen" id="scrMid">
     <div class="card narrow center">
@@ -415,6 +439,13 @@ const RATE_N=5,RATE_NEED=0.8;
 const rateOf=h=>h.length?[...h].filter(c=>c==="1").length/h.length:0;
 const passed=h=>h.length>=RATE_N&&rateOf(h)>=RATE_NEED;
 function moreNeeded(h){let n=0;while(!passed(h)&&n<20){h=(h+"1").slice(-RATE_N);n++}return n}
+const RV=DB.replace(/board$/,"review");
+const nameKey=n=>n.replace(/[.#$\[\]\/\x00-\x1f\x7f]/g,"_");
+/* 每輪結束把這位學生還沒學會的單字傳上雲端，老師的畫面才看得到（傳不出去就算了，下一輪會再傳） */
+function pushReview(){
+  try{fetch(`${RV}/${S.level}/${encodeURIComponent(nameKey(S.name))}.json`,{method:"PUT",keepalive:true,
+    body:JSON.stringify({name:S.name,w:JSON.stringify(getReview()),ts:Date.now()})}).catch(()=>{})}catch(e){}
+}
 const reviewKey=()=>S.level+"|"+S.name;
 function getReview(){
   const all=store("vocab60:review")||{};let v=all[reviewKey()]||{};
@@ -505,7 +536,50 @@ $("clearBtn").addEventListener("click",()=>{
     store(cacheKey(key),{});lastId=null;refreshBoards();
   }).catch(()=>alert("清空失敗，請確認網路連線後再試一次。"));
 });
-if(TEACHER)$("clearBtn").hidden=false;
+if(TEACHER)$("teacherBtns").hidden=false;
+
+/* ---------- 老師畫面：每個學生還沒學會的單字 ---------- */
+let classLevel="300";
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function openClass(){
+  classLevel=S.level;const tabs=$("classTabs");tabs.innerHTML="";
+  LEVELS.forEach(([v,t])=>{const b=el("button");b.type="button";b.appendChild(el("b",null,t));b.setAttribute("aria-pressed",v===classLevel);
+    b.addEventListener("click",()=>{classLevel=v;[...tabs.children].forEach(x=>x.setAttribute("aria-pressed",x===b));loadClass()});tabs.appendChild(b)});
+  show("scrClass");loadClass();
+}
+function loadClass(){
+  const lv=classLevel;$("classNote").textContent="讀取中";$("classTop").innerHTML="";$("classList").innerHTML="";
+  fetch(`${RV}/${lv}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{if(lv===classLevel)drawClass(d||{},lv)})
+    .catch(()=>{if(lv===classLevel)$("classNote").textContent="讀不到資料，請確認網路連線後按「重新整理」。"});
+}
+function drawClass(data,lv){
+  const zh=new Map(DATA[lv].map(w=>[w[0],w[1]]));
+  const rows=Object.values(data).map(r=>{let w={};try{w=JSON.parse(r.w)||{}}catch(e){}
+    const words=Object.keys(w).filter(k=>zh.has(k)&&typeof w[k]==="string").map(k=>({en:k,zh:zh.get(k),h:w[k],ok:[...w[k]].filter(c=>c==="1").length}));
+    words.sort((a,b)=>rateOf(a.h)-rateOf(b.h)||a.en.localeCompare(b.en));
+    return {name:String(r.name||""),ts:Number(r.ts)||0,words}});
+  rows.sort((a,b)=>b.words.length-a.words.length||a.name.localeCompare(b.name,"zh-Hant"));
+  const need=rows.filter(r=>r.words.length).length;
+  $("classNote").textContent=rows.length?`${rows.length} 位學生有紀錄，其中 ${need} 位還有沒學會的單字。答對率是最近 ${RATE_N} 次作答裡第一次就答對的比例，達 ${Math.round(RATE_NEED*100)}% 才算學會。`:"這個單字範圍還沒有學生的紀錄。學生玩完一輪後會自動出現在這裡。";
+  const top=$("classTop");top.innerHTML="";
+  const cnt=new Map();rows.forEach(r=>r.words.forEach(w=>cnt.set(w.en,(cnt.get(w.en)||0)+1)));
+  const hot=[...cnt].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,12);
+  if(hot.length){const box=el("div","cbox"),h=el("h4",null,"全班最多人還沒學會的單字");box.appendChild(h);const chips=el("div","chips");
+    hot.forEach(([en,n])=>{const c=el("span","chip top");c.appendChild(el("b","en",en));c.appendChild(document.createTextNode(zh.get(en)));c.appendChild(el("i",null,n+" 人"));chips.appendChild(c)});
+    box.appendChild(chips);top.appendChild(box)}
+  const list=$("classList");list.innerHTML="";
+  rows.forEach(r=>{
+    const box=el("div","cbox"),h=el("h4");h.appendChild(el("span",null,r.name+(r.words.length?`　還沒學會 ${r.words.length} 個`:"")));
+    const d=new Date(r.ts);h.appendChild(el("small",null,r.ts?`最後一次作答 ${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`:""));
+    box.appendChild(h);
+    if(!r.words.length)box.appendChild(el("div","allok","目前沒有還沒學會的單字"));
+    else{const chips=el("div","chips");r.words.forEach(w=>{const c=el("span","chip");c.appendChild(el("b","en",w.en));c.appendChild(document.createTextNode(w.zh));
+      c.appendChild(el("i",null,`最近 ${w.h.length} 次對 ${w.ok} 次`));chips.appendChild(c)});box.appendChild(chips)}
+    list.appendChild(box)});
+}
+$("classBtn").addEventListener("click",openClass);
+$("classReload").addEventListener("click",loadClass);
+$("classBack").addEventListener("click",()=>{show("scrStart");syncStart()});
 
 /* ---------- 遊戲 ---------- */
 function startGame(){
@@ -627,7 +701,7 @@ function endGame(save){
     sm.textContent=`最近 ${h.length} 次答對 ${ok} 次（${Math.round(rateOf(h)*100)}%），還要再答對 ${moreNeeded(h)} 次`;li.appendChild(sm);
     ul.appendChild(li)});
   $("reviewBox").hidden=seen.size===0;
-  flush();
+  flush();pushReview();
   const wrongs=[...new Map(G.wrong.map(w=>[w[0],w])).values()];
   if(wrongs.length){P0=wrongs;$("midCorrect").textContent=G.correct;$("midCount").textContent=wrongs.length;show("scrMid")}
   else{show("scrEnd");refreshBoards()}
