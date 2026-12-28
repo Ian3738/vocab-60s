@@ -478,7 +478,7 @@ function startGame(){
   const byEn=new Map(pool.map(w=>[w[0],w]));
   const review=getReview().map(e=>byEn.get(e)).filter(Boolean);
   G={pool,deck:shuffle(pool.slice()),pos:0,correct:0,total:0,combo:0,best:0,wrong:[],lock:false,
-     review,recent:[],mastered:0,endAt:performance.now()+SECONDS*1000,timer:null,cur:null,over:false};
+     review,asked:new Set(),mastered:0,endAt:performance.now()+SECONDS*1000,timer:null,cur:null,over:false};
   try{getAc()}catch(e){}
   $("sCorrect").textContent="0";$("sCombo").textContent="0";$("timeBox").classList.remove("hurry");$("barBox").classList.remove("hurry");drawMarks(0);
   show("scrPlay");nextQ();tick();G.timer=setInterval(tick,100);
@@ -493,17 +493,17 @@ function tick(){
   if(left<=0)endGame(true);
 }
 function nextQ(){
-  /* 錯題和新題目混著出：有錯題時大約一半機率抽錯題，剛出過的四題內不重複 */
+  /* 錯題和新題目混著出：有上一輪留下的錯題時大約一半機率抽錯題。同一輪出過的字不再出現 */
   let w=null;
-  const cand=G.review.filter(x=>!G.recent.includes(x[0]));
-  if(cand.length&&Math.random()<(G.review.length>=6?0.5:0.4))w=cand[rand(cand.length)];
-  for(let t=0;!w&&t<50;t++){
-    if(G.pos>=G.deck.length){shuffle(G.deck);G.pos=0}
+  const cand=G.review.filter(x=>!G.asked.has(x[0]));
+  if(cand.length&&Math.random()<(cand.length>=6?0.5:0.4))w=cand[rand(cand.length)];
+  for(let t=0;!w&&t<G.deck.length;t++){
+    if(G.pos>=G.deck.length)break;
     const c=G.deck[G.pos++];
-    if(!G.recent.includes(c[0]))w=c;
+    if(!G.asked.has(c[0]))w=c;
   }
-  if(!w)w=G.deck[0];
-  G.recent.push(w[0]);if(G.recent.length>4)G.recent.shift();
+  if(!w){G.asked.clear();shuffle(G.deck);G.pos=0;w=G.deck[G.pos++]}   /* 整個範圍都出完了才會重來 */
+  G.asked.add(w[0]);
   const opts=[w];let guard=0;
   while(opts.length<4&&guard++<800){
     const c=G.pool[rand(G.pool.length)];
