@@ -244,8 +244,8 @@ body.playing main{padding-bottom:30px}
           </div>
         </div>
         <div class="card narrow review" id="reviewBox" hidden>
-          <h3 class="hand">迷思區（還沒學會的單字）</h3>
-          <p class="note" style="margin:0 0 10px">下一輪會再出現。兩種方向都第一次就答對才算學會；中間只要答錯，就重新計算。</p>
+          <h3 class="hand">還沒學會的單字</h3>
+          <p class="note" style="margin:0 0 10px">下一輪會再出現。最近 5 次作答答對 4 次以上（答對率 80%）才算學會。</p>
           <ul id="reviewList"></ul>
         </div>
       </div>
@@ -414,25 +414,28 @@ function speak(w){
   });
 }
 
-/* ---------- 迷思區（錯題本） ----------
-   答錯的單字記在這台裝置（依姓名＋單字範圍）。學會的判定：
-   同一個字「看英文選中文」和「看中文選英文」兩種方向都要第一次就答對。
-   每個字一輪只出一次，所以兩種方向一定是在不同輪通過；中間只要答錯一次，兩種方向都重新計算。
-   兩種方向都通過，才從迷思區移除。每輪結束後的錯題練習只是當場再練，不算進判定。
-   每個字記一個數字：1＝看英文選中文已通過，2＝看中文選英文已通過，兩個都通過（3）就移除。 */
-const PASS_EN=1,PASS_ZH=2;
+/* ---------- 還沒學會的單字（錯題本） ----------
+   答錯的單字記在這台裝置（依姓名＋單字範圍），用答對率判定學會：
+   一個字答錯就記進來，之後每一輪再考一次，記下每次是不是第一次就答對。
+   最近 RATE_N 次作答的答對率達到 RATE_NEED 以上，才算學會、從名單移除。
+   每輪結束後的錯題練習只是當場再練，不算進答對率。
+   每個字記一串 0 和 1（0＝答錯，1＝第一次就答對），只留最近 RATE_N 次。 */
+const RATE_N=5,RATE_NEED=0.8;
+const rateOf=h=>h.length?[...h].filter(c=>c==="1").length/h.length:0;
+const passed=h=>h.length>=RATE_N&&rateOf(h)>=RATE_NEED;
+function moreNeeded(h){let n=0;while(!passed(h)&&n<20){h=(h+"1").slice(-RATE_N);n++}return n}
 const reviewKey=()=>S.level+"|"+S.name;
 function getReview(){
   const all=store("vocab60:review")||{};let v=all[reviewKey()]||{};
-  if(Array.isArray(v))v=Object.fromEntries(v.map(w=>[w,0]));   /* 舊版只存單字清單 */
-  for(const k in v)if(v[k]!==PASS_EN&&v[k]!==PASS_ZH)v[k]=0;
+  if(Array.isArray(v))v=Object.fromEntries(v.map(w=>[w,"0"]));   /* 舊版只存單字清單 */
+  for(const k in v)if(typeof v[k]!=="string"||!/^[01]+$/.test(v[k]))v[k]=v[k]?"01":"0";   /* 更舊的記法 */
   return v;
 }
 function setReview(map){const all=store("vocab60:review")||{};if(Object.keys(map).length)all[reviewKey()]=map;else delete all[reviewKey()];store("vocab60:review",all)}
-function saveReview(){setReview(Object.fromEntries(G.review.map(x=>[x[0],G.streak[x[0]]||0])))}
+function saveReview(){setReview(Object.fromEntries(G.review.map(x=>[x[0],G.streak[x[0]]||"0"])))}
 function showTodo(){
   const n=$("nameIn").value.trim(),keep=S.name;S.name=n;const c=n?Object.keys(getReview()).length:0;S.name=keep;
-  $("todoNote").hidden=!c;if(c)$("todoNote").textContent=`迷思區還有 ${c} 個單字，這一輪會再出現。`;
+  $("todoNote").hidden=!c;if(c)$("todoNote").textContent=`還有 ${c} 個單字還沒學會，這一輪會再出現。`;
 }
 function beep(freqs,dur=0.09){
   if(!S.sound)return;
@@ -547,9 +550,7 @@ function nextQ(){
   }
   if(!w){G.asked.clear();shuffle(G.deck);G.pos=0;w=G.deck[G.pos++]}   /* 整個範圍都出完了才會重來 */
   G.asked.add(w[0]);
-  /* 迷思區的字：考還沒通過的那個方向（先看英文選中文，再看中文選英文），不管選的是哪種題目方式 */
-  const inReview=G.review.includes(w);
-  const qi=inReview?((G.streak[w[0]]||0)&PASS_EN?1:0):(S.mode==="mix"?rand(2):S.mode==="en"?0:1);
+  const qi=S.mode==="mix"?rand(2):S.mode==="en"?0:1;
   const opts=makeOpts(w,G.pool);
   G.cur={w,opts,ai:1-qi};
   if(S.mode!=="zh")for(let k=0;k<3;k++){const nx=G.deck[G.pos+k];if(nx)loadVoice(nx[0])}
@@ -588,7 +589,7 @@ function answer(i,btn){
     /* 答錯：留在同一題，這一格標答錯、不能再按；要選到對的才換題 */
     if(!G.cur.missed){G.cur.missed=true;G.total++;G.wrong.push(G.cur.w);
       if(!G.review.includes(G.cur.w))G.review.push(G.cur.w);
-      G.streak[G.cur.w[0]]=0;saveReview()}
+      G.streak[G.cur.w[0]]=((G.streak[G.cur.w[0]]||"")+"0").slice(-RATE_N);saveReview()}
     G.combo=0;btn.classList.add("bad");btn.disabled=true;beep([196],0.16);
   }else{
     G.lock=true;$("opts").classList.add("lock");btn.classList.add("good");
@@ -597,8 +598,8 @@ function answer(i,btn){
     else{G.total++;G.correct++;G.combo++;G.best=Math.max(G.best,G.combo);dingDong(G.combo%5===0);
       const at=G.review.indexOf(G.cur.w);
       if(at>=0){
-        const n=(G.streak[G.cur.w[0]]||0)|(G.cur.ai===1?PASS_EN:PASS_ZH);
-        if(n===(PASS_EN|PASS_ZH)){G.review.splice(at,1);delete G.streak[G.cur.w[0]];G.mastered++;G.learned.push(G.cur.w)}else G.streak[G.cur.w[0]]=n;
+        const n=((G.streak[G.cur.w[0]]||"")+"1").slice(-RATE_N);
+        if(passed(n)){G.review.splice(at,1);delete G.streak[G.cur.w[0]];G.mastered++;G.learned.push(G.cur.w)}else G.streak[G.cur.w[0]]=n;
         saveReview();
       }}
     setTimeout(()=>{if(G&&!G.over)nextQ()},G.cur.missed?320:170);
@@ -626,13 +627,13 @@ function endGame(save){
   $("endWho").textContent=`${S.name}・${S.level} 字・${modeName(S.mode)}`;
   $("endRank").textContent=place>=0?`第 ${place+1} 名`:"未進榜";
   $("eCorrect").textContent=G.correct;$("eAcc").textContent=acc+"%";$("eCombo").textContent=G.best;
-  $("doneNote").hidden=!G.mastered;if(G.mastered)$("doneNote").textContent=`這一輪學會了 ${G.mastered} 個單字，已移出迷思區：${G.learned.map(w=>w[0]).join("、")}`;
+  $("doneNote").hidden=!G.mastered;if(G.mastered)$("doneNote").textContent=`這一輪學會了 ${G.mastered} 個單字：${G.learned.map(w=>w[0]).join("、")}`;
   const seen=new Set(),ul=$("reviewList");ul.innerHTML="";
   G.review.forEach(w=>{if(seen.has(w[0]))return;seen.add(w[0]);
     const li=document.createElement("li"),b=document.createElement("b");b.className="en";b.textContent=w[0];
     li.appendChild(b);li.appendChild(document.createTextNode(w[1]));
-    const v=G.streak[w[0]]||0,sm=document.createElement("small");
-    sm.textContent=`看英文選中文：${v&PASS_EN?"已通過":"還沒"}｜看中文選英文：${v&PASS_ZH?"已通過":"還沒"}`;li.appendChild(sm);
+    const h=G.streak[w[0]]||"0",ok=[...h].filter(c=>c==="1").length,sm=document.createElement("small");
+    sm.textContent=`最近 ${h.length} 次答對 ${ok} 次（${Math.round(rateOf(h)*100)}%），還要再答對 ${moreNeeded(h)} 次`;li.appendChild(sm);
     ul.appendChild(li)});
   $("reviewBox").hidden=seen.size===0;
   flush();
