@@ -292,6 +292,22 @@ function beep(freqs,dur=0.09){
   }catch(e){}
 }
 
+function tone(f,at,dur,vol){
+  const o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=f;
+  g.gain.setValueAtTime(0.0001,at);g.gain.exponentialRampToValueAtTime(vol,at+0.008);g.gain.exponentialRampToValueAtTime(0.0001,at+dur);
+  o.connect(g).connect(ac.destination);o.start(at);o.stop(at+dur+0.03);
+}
+/* 答對：叮咚（兩個音往上）；每 5 連擊高一點 */
+function dingDong(high){
+  if(!S.sound)return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==="suspended")ac.resume();
+    const t=ac.currentTime,k=high?1.26:1;
+    tone(1047*k,t,0.16,0.22);tone(1568*k,t+0.09,0.32,0.2);
+  }catch(e){}
+}
+
 /* ---------- 開始畫面 ---------- */
 function buildStart(){
   const seg=$("levelSeg");
@@ -392,7 +408,7 @@ function answer(i,btn){
   G.lock=true;$("opts").classList.add("lock");
   const ok=G.cur.opts[i]===G.cur.w;
   G.total++;
-  if(ok){G.correct++;G.combo++;G.best=Math.max(G.best,G.combo);beep([G.combo%5===0?988:784])}
+  if(ok){G.correct++;G.combo++;G.best=Math.max(G.best,G.combo);dingDong(G.combo%5===0)}
   else{G.combo=0;G.wrong.push(G.cur.w);beep([196],0.16)}
   btn.classList.add(ok?"good":"bad");
   $("qCard").classList.add(ok?"good":"bad");
