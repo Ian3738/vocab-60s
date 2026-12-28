@@ -338,12 +338,23 @@ function eqRows(key){
   const b=eq.board[key];
   return b&&Array.isArray(b.rows)?b.rows.concat(b.me&&!b.rows.some(r=>r.is_me)?[b.me]:[]).map(r=>({id:"r"+r.rank,rank:r.rank,name:r.name+gradeName(r.grade),correct:r.correct,total:r.total,acc:r.total?Math.round(r.correct/r.total*100):0,me:!!r.is_me})):[];
 }
+/* English Quest 裡：字體照網站設定的（老師在「網站字體」選的）。只收 @font-face 與字型名稱，其他一律不要 */
+function eqFont(f){
+  if(!f||typeof f!=="object")return;
+  const fam=String(f.family||""),css=String(f.css||"");
+  if(!fam||fam.length>600||/[;{}<>\\]/.test(fam))return;
+  const faces=(css.match(/@font-face\{[^{}]*\}/g)||[]).filter(x=>!/[<>\\]|expression|javascript:/i.test(x)&&/src:url\("https:\/\/[^"]+"\)/.test(x)).slice(0,40);
+  let el=document.getElementById("eqFont");
+  if(!el){el=document.createElement("style");el.id="eqFont";document.head.appendChild(el)}
+  el.textContent=faces.join("")+"html body,html body .en,html body .hand,html body button,html body input{font-family:"+fam+"}";
+}
 if(EQ)window.addEventListener("message",e=>{
   const m=e.data;if(!EQ_OK(e.origin)||!m||m.src!=="eq395")return;
   eq.origin=e.origin;
   if(m.t==="init"){
     eq.ready=true;eq.name=String(m.name||"");eq.grade=m.grade||null;eq.lv=m.lv||{};
     S.name=eq.name;$("eqWho").textContent=eq.name+gradeName(eq.grade);live.ok=true;setNet();syncStart();
+    eqFont(m.font);
   }else if(m.t==="board"){eq.board[m.key]=m.board||{};refreshBoards()}
   else if(m.t==="saved"){if(m.lv)eq.lv=m.lv;if(m.board)eq.board[m.key]=m.board;eqSaved=true;refreshBoards();showTodo()}
   else if(m.t==="error"){$("endGap").textContent="成績沒有送出去，請確認網路後再玩一次。"}
@@ -408,6 +419,7 @@ async function flush(){
 }
 window.addEventListener("online",flush);
 const modeName=m=>m==="en"?"英文選中文":"中文選英文";
+if(EQ)document.getElementById("homeBtn").textContent="換範圍";
 function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));document.body.classList.toggle("playing",id==="scrPlay");document.body.dataset.screen=id;window.scrollTo(0,0)}
 
 /* ---------- 月夜場景（原創插畫，全部用行內 SVG 畫） ---------- */
