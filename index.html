@@ -59,6 +59,9 @@ input[type=text]::placeholder{color:#A9B2BA}
 input[type=text]:focus{border-color:var(--btn);box-shadow:0 0 0 4px rgba(22,59,92,.14)}
 .eqwho{font-size:22px;font-weight:800;padding:12px 16px;border-radius:14px;background:var(--paper2)}
 .eqwho[hidden]{display:none}
+.eqtask{margin-top:10px;font-size:16px;font-weight:700;line-height:1.5;padding:10px 14px;border-radius:14px;background:#E3EEF8;color:#163B5C}
+.eqtask[hidden]{display:none}
+.eqtask b{display:block}
 .seg{display:grid;gap:8px}
 .seg.c3{grid-template-columns:repeat(3,1fr)}
 .seg.c2{grid-template-columns:repeat(2,1fr)}
@@ -215,6 +218,7 @@ body.playing main{padding-bottom:26px}
           <label class="f" for="nameIn" id="nameLabel">輸入你的姓名</label>
           <input type="text" id="nameIn" maxlength="16" placeholder="例如：王小明">
           <div class="eqwho" id="eqWho" hidden>連線中</div>
+          <div class="eqtask" id="eqTask" hidden></div>
           <label class="f">選擇單字範圍</label>
           <div class="seg c3" id="levelSeg"></div>
           <label class="f">選擇題目方式</label>
@@ -338,6 +342,20 @@ function eqRows(key){
   const b=eq.board[key];
   return b&&Array.isArray(b.rows)?b.rows.concat(b.me&&!b.rows.some(r=>r.is_me)?[b.me]:[]).map(r=>({id:"r"+r.rank,rank:r.rank,name:r.name+gradeName(r.grade),correct:r.correct,total:r.total,acc:r.total?Math.round(r.correct/r.total*100):0,me:!!r.is_me})):[];
 }
+/* English Quest 裡：老師派的單字挑戰賽（範圍、題目方式、要玩幾次）。一進來先選好第一份還沒玩完的；玩了幾次由 English Quest 算 */
+function eqTasks(list,preset){
+  const box=document.getElementById("eqTask");
+  if(!Array.isArray(list)){return}
+  const ts=list.filter(t=>t&&DATA[t.level]&&(t.mode==="en"||t.mode==="zh")&&t.plays>0).slice(0,20);
+  const todo=ts.filter(t=>(t.done||0)<t.plays);
+  box.textContent="";
+  if(!ts.length){box.hidden=true;return}
+  box.hidden=false;
+  const head=document.createElement("b");head.textContent=todo.length?"老師派的單字挑戰賽":"老師派的單字挑戰賽都玩完了！";box.appendChild(head);
+  (todo.length?todo:[]).forEach(t=>{const d=document.createElement("div");
+    d.textContent=`${t.level} 字・${modeName(t.mode)}：要玩 ${t.plays} 次，已經玩 ${t.done||0} 次`;box.appendChild(d)});
+  if(preset&&todo.length){S.level=String(todo[0].level);S.mode=todo[0].mode;syncStart()}
+}
 /* English Quest 裡：字體照網站設定的（老師在「網站字體」選的）。只收 @font-face 與字型名稱，其他一律不要 */
 function eqFont(f){
   if(!f||typeof f!=="object")return;
@@ -355,8 +373,9 @@ if(EQ)window.addEventListener("message",e=>{
     eq.ready=true;eq.name=String(m.name||"");eq.grade=m.grade||null;eq.lv=m.lv||{};
     S.name=eq.name;$("eqWho").textContent=eq.name+gradeName(eq.grade);live.ok=true;setNet();syncStart();
     eqFont(m.font);
+    eqTasks(m.tasks,true);
   }else if(m.t==="board"){eq.board[m.key]=m.board||{};refreshBoards()}
-  else if(m.t==="saved"){if(m.lv)eq.lv=m.lv;if(m.board)eq.board[m.key]=m.board;eqSaved=true;refreshBoards();showTodo()}
+  else if(m.t==="saved"){if(m.lv)eq.lv=m.lv;eqTasks(m.tasks,false);if(m.board)eq.board[m.key]=m.board;eqSaved=true;refreshBoards();showTodo()}
   else if(m.t==="error"){$("endGap").textContent="成績沒有送出去，請確認網路後再玩一次。"}
 });
 let eqSaved=false;
