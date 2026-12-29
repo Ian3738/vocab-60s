@@ -50,7 +50,8 @@ def num(z):
 for k in out:
     new=[(e,num(z)) for e,z in out[k]]
     print(k,'數字題',[(e,z0,z1) for (e,z0),(_,z1) in zip(out[k],new) if z0!=z1])
-    out[k]=new
+    # 2026-12-29 站長：數字題改成照她檔案裡寫的（國字：一、十八、百…），不再換成阿拉伯數字；上面只印出來對照
+    # out[k]=new
 for k,v in out.items():
     assert all(e and z for e,z in v),k
     es=[e for e,_ in v]; print(k,len(v),'重複英文',sorted({e for e in es if es.count(e)>1}))
