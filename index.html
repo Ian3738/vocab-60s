@@ -61,6 +61,10 @@ input[type=text]:focus{border-color:var(--btn);box-shadow:0 0 0 4px rgba(22,59,9
 .eqwho[hidden]{display:none}
 .eqtask{margin-top:10px;font-size:16px;font-weight:700;line-height:1.5;padding:10px 14px;border-radius:14px;background:#E3EEF8;color:#163B5C}
 .eqtask[hidden]{display:none}
+.eqstars{margin:10px 0 0;padding:10px 14px;border-radius:14px;background:#FFF3C4;color:#5A4300;font-size:18px;font-weight:800;line-height:1.5}
+.eqstars[hidden]{display:none}
+.seg.locked button{pointer-events:none}
+.seg.locked button[aria-pressed=false]{opacity:.35}
 .eqtask b{display:block}
 .seg{display:grid;gap:8px}
 .seg.c3{grid-template-columns:repeat(3,1fr)}
@@ -292,6 +296,7 @@ body.playing main{padding-bottom:26px}
           <p class="sub" id="endWho"></p>
           <div class="rank hand" id="endRank"></div>
           <p class="gap" id="endGap"></p>
+          <p class="eqstars" id="eqStars" hidden></p>
           <p class="done" id="doneNote" hidden></p>
           <div class="trio">
             <div class="t1"><small>答對題數</small><b id="eCorrect">0</b></div>
@@ -342,6 +347,22 @@ function eqRows(key){
   const b=eq.board[key];
   return b&&Array.isArray(b.rows)?b.rows.concat(b.me&&!b.rows.some(r=>r.is_me)?[b.me]:[]).map(r=>({id:"r"+r.rank,rank:r.rank,name:r.name+gradeName(r.grade),correct:r.correct,total:r.total,acc:r.total?Math.round(r.correct/r.total*100):0,me:!!r.is_me})):[];
 }
+/* English Quest 裡：從老師派的任務卡進來＝範圍和題目方式照老師設定的，不能改（沒有「換範圍」）；從上面的按鈕進來＝自由練習，自己選 */
+function eqLock(l){
+  const on=!!(l&&DATA[l.level]&&(l.mode==="en"||l.mode==="zh"));
+  if(on){S.level=String(l.level);S.mode=l.mode;syncStart()}
+  document.getElementById("levelSeg").classList.toggle("locked",on);
+  document.getElementById("modeSeg").classList.toggle("locked",on);
+  document.getElementById("homeBtn").hidden=on;
+}
+/* 這一輪得到的星星：精熟的單字（每個 20 顆，一個單字只拿一次）、玩完老師派的任務 */
+function eqStars(m){
+  const box=document.getElementById("eqStars"),lines=[];
+  const ms=m.mastered&&m.mastered.stars>0?m.mastered:null;
+  if(ms)lines.push(`精熟 ${ms.words.length} 個單字，得到 ${ms.stars} 顆星星`);
+  (Array.isArray(m.awarded)?m.awarded:[]).forEach(a=>{if(a&&a.stars>0)lines.push(`完成老師派的單字挑戰賽，得到 ${a.stars} 顆星星`)});
+  box.textContent=lines.join("；");box.hidden=!lines.length;
+}
 /* English Quest 裡：老師派的單字挑戰賽（範圍、題目方式、要玩幾次）。一進來先選好第一份還沒玩完的；玩了幾次由 English Quest 算 */
 function eqTasks(list,preset){
   const box=document.getElementById("eqTask");
@@ -374,8 +395,9 @@ if(EQ)window.addEventListener("message",e=>{
     S.name=eq.name;$("eqWho").textContent=eq.name+gradeName(eq.grade);live.ok=true;setNet();syncStart();
     eqFont(m.font);
     eqTasks(m.tasks,true);
+    eqLock(m.lock);
   }else if(m.t==="board"){eq.board[m.key]=m.board||{};refreshBoards()}
-  else if(m.t==="saved"){if(m.lv)eq.lv=m.lv;eqTasks(m.tasks,false);if(m.board)eq.board[m.key]=m.board;eqSaved=true;refreshBoards();showTodo()}
+  else if(m.t==="saved"){if(m.lv)eq.lv=m.lv;eqTasks(m.tasks,false);eqStars(m);if(m.board)eq.board[m.key]=m.board;eqSaved=true;refreshBoards();showTodo()}
   else if(m.t==="error"){$("endGap").textContent="成績沒有送出去，請確認網路後再玩一次。"}
 });
 let eqSaved=false;
@@ -657,11 +679,12 @@ $("classBack").addEventListener("click",()=>{show("scrStart");syncStart()});
 
 /* ---------- 遊戲 ---------- */
 function startGame(){
+  document.getElementById("eqStars").hidden=true;
   const pool=DATA[S.level];
   const byEn=new Map(pool.map(w=>[w[0],w]));
   const streak=getReview();
   const review=Object.keys(streak).map(e=>byEn.get(e)).filter(Boolean);
-  G={pool,deck:shuffle(pool.slice()),pos:0,correct:0,total:0,combo:0,best:0,wrong:[],lock:false,
+  G={ans:{},pool,deck:shuffle(pool.slice()),pos:0,correct:0,total:0,combo:0,best:0,wrong:[],lock:false,
      review,streak,asked:new Set(),mastered:0,learned:[],endAt:performance.now()+SECONDS*1000,timer:null,cur:null,over:false};
   try{getAc()}catch(e){}
   if(S.sound)unlockVoice();
@@ -726,7 +749,7 @@ function answer(i,btn){
   const ok=G.cur.opts[i]===G.cur.w;
   if(!ok){
     /* 答錯：留在同一題，這一格標答錯、不能再按；要選到對的才換題 */
-    if(!G.cur.missed){G.cur.missed=true;G.total++;G.wrong.push(G.cur.w);
+    if(!G.cur.missed){G.cur.missed=true;G.total++;G.wrong.push(G.cur.w);if(G.ans[G.cur.w[0]]===undefined)G.ans[G.cur.w[0]]="0";
       if(!G.review.includes(G.cur.w))G.review.push(G.cur.w);
       G.streak[G.cur.w[0]]=((G.streak[G.cur.w[0]]||"")+"0").slice(-RATE_N);saveReview()}
     G.combo=0;btn.classList.add("bad");btn.disabled=true;beep([196],0.16);
@@ -734,7 +757,7 @@ function answer(i,btn){
     G.lock=true;$("opts").classList.add("lock");btn.classList.add("good");
     /* 第一次就答對才算分；先答錯再選對只是過關 */
     if(G.cur.missed){btn.classList.add("late");beep([660])}
-    else{G.total++;G.correct++;G.combo++;G.best=Math.max(G.best,G.combo);dingDong(G.combo%5===0);
+    else{if(G.ans[G.cur.w[0]]===undefined)G.ans[G.cur.w[0]]="1";G.total++;G.correct++;G.combo++;G.best=Math.max(G.best,G.combo);dingDong(G.combo%5===0);
       const at=G.review.indexOf(G.cur.w);
       if(at>=0){
         const n=((G.streak[G.cur.w[0]]||"")+"1").slice(-RATE_N);
@@ -762,7 +785,7 @@ function endGame(save){
   if(EQ){
     const old=((eq.lv[S.level]||{}).best||{})[S.mode];lastPrev=old?old.c:null;
     lastId="eq";lastName=S.name.trim();lastCorrect=G.correct;eqSaved=false;
-    eqPost({t:"finish",level:S.level,mode:S.mode,correct:G.correct,total:G.total,combo:G.best,review:eqReview(Object.fromEntries(G.review.map(x=>[x[0],G.streak[x[0]]||"0"])))});
+    eqPost({t:"finish",level:S.level,mode:S.mode,correct:G.correct,total:G.total,combo:G.best,answers:G.ans,review:eqReview(Object.fromEntries(G.review.map(x=>[x[0],G.streak[x[0]]||"0"])))});
   }else{
     const mineBefore=listFor(boardKey()).find(r=>String(r.name).trim()===S.name.trim());lastPrev=mineBefore?mineBefore.correct:null;
     const rec={name:S.name,correct:G.correct,total:G.total,combo:G.best,ts:Date.now()};
