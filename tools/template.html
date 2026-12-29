@@ -487,7 +487,21 @@ function showRank(){
 
 /* ---------- 音效（短音，不含語音） ---------- */
 let ac=null;
-function getAc(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();return ac}
+/* 2026-12-29（站長「用平板玩正確音效很慢才出來」）：平板的喇叭一段時間沒有聲音就會休息，每次答對才叫醒它，聲音就慢一拍。
+   ① 一局進行中一直放一個聽不到的聲音（keepAwake），喇叭不休息，答對的叮咚馬上出來；一局結束、關聲音就停。
+   ② 聲音的引擎在按「開始」時就準備好（以前是第一次答對才準備），並請瀏覽器用反應最快的設定。 */
+function getAc(){
+  if(!ac){const C=window.AudioContext||window.webkitAudioContext;try{ac=new C({latencyHint:"interactive"})}catch(e){ac=new C()}}
+  if(ac.state==="suspended")ac.resume();return ac}
+let keep=null;
+function keepAwake(on){
+  try{
+    if(!on||!S.sound){if(keep){try{keep.o.stop()}catch(e){}keep.o.disconnect();keep.g.disconnect();keep=null}return}
+    if(keep){getAc();return}
+    const a=getAc(),o=a.createOscillator(),g=a.createGain();
+    o.frequency.value=20;g.gain.value=0.0008;o.connect(g).connect(a.destination);o.start();keep={o,g};
+  }catch(e){keep=null}
+}
 
 /* ---------- 單字語音：audio/ 裡每個單字一個檔，題目是英文時念出來 ---------- */
 const AUDIO_BASE=location.protocol==="file:"?"https://ian3738.github.io/vocab-60s/audio/":"audio/";
@@ -559,7 +573,7 @@ function showTodo(){
 function beep(freqs,dur=0.09){
   if(!S.sound)return;
   try{
-    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    getAc();
     let t=ac.currentTime;
     freqs.forEach(f=>{const o=ac.createOscillator(),g=ac.createGain();o.type="triangle";o.frequency.value=f;
       g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.18,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
@@ -576,8 +590,7 @@ function tone(f,at,dur,vol){
 function dingDong(high){
   if(!S.sound)return;
   try{
-    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
-    if(ac.state==="suspended")ac.resume();
+    getAc();
     const t=ac.currentTime,k=high?1.26:1;
     tone(1047*k,t,0.16,0.22);tone(1568*k,t+0.09,0.32,0.2);
   }catch(e){}
@@ -613,7 +626,7 @@ function syncSoundBtn(){$("voiceBtn").hidden=!(S.sound&&nowQi===0&&(P||(G&&!G.ov
 function syncSound(){syncSoundBtn();$("soundBtn").setAttribute("aria-pressed",S.sound);$("soundBtn").textContent="音效："+(S.sound?"開":"關")}
 function savePrefs(){store("vocab60:prefs",{level:S.level,mode:S.mode,name:S.name,sound:S.sound})}
 
-$("soundBtn").addEventListener("click",()=>{S.sound=!S.sound;syncSound();savePrefs();beep([660])});
+$("soundBtn").addEventListener("click",()=>{S.sound=!S.sound;syncSound();savePrefs();beep([660]);keepAwake(S.sound&&!!((G&&!G.over)||P))});
 $("nameIn").addEventListener("input",showTodo);
 $("voiceBtn").addEventListener("click",()=>{if(nowWord)speak(nowWord)});
 $("startForm").addEventListener("submit",e=>{
@@ -689,7 +702,7 @@ function startGame(){
   G={ans:{},pool,deck:shuffle(pool.slice()),pos:0,correct:0,total:0,combo:0,best:0,wrong:[],lock:false,
      review,streak,asked:new Set(),mastered:0,learned:[],endAt:performance.now()+SECONDS*1000,timer:null,cur:null,over:false};
   try{getAc()}catch(e){}
-  if(S.sound)unlockVoice();
+  if(S.sound)unlockVoice();keepAwake(true);
   $("sCorrect").textContent="0";$("sCombo").textContent="0";$("timeBox").classList.remove("hurry");$("barBox").classList.remove("hurry");
   show("scrPlay");nextQ();tick();G.timer=setInterval(tick,100);
 }
@@ -779,7 +792,7 @@ $("quitBtn").addEventListener("click",()=>{if(confirm("要放棄這一局嗎？�
 
 function endGame(save){
   if(!G||G.over)return;
-  G.over=true;clearInterval(G.timer);stopVoice();
+  G.over=true;clearInterval(G.timer);stopVoice();keepAwake(false);
   if(!save){G=null;nowWord=null;show("scrStart");syncStart();return}
   beep([523,659,784],0.12);
   const acc=G.total?Math.round(G.correct/G.total*100):0;
@@ -821,12 +834,12 @@ function startDrill(){
   const one=[S.mode==="en"?0:1];
   const queue=[];one.forEach(qi=>shuffle(P0.slice()).forEach(w=>queue.push({w,qi})));
   P={queue,pool:DATA[S.level],cur:null,lock:false};
-  document.body.classList.add("drill");if(S.sound)unlockVoice();
+  document.body.classList.add("drill");if(S.sound)unlockVoice();keepAwake(true);
   show("scrPlay");drillNext();
 }
 function drillNext(){
   if(!P)return;
-  if(!P.queue.length){P=null;nowWord=null;stopVoice();document.body.classList.remove("drill");show("scrEnd");refreshBoards();return}
+  if(!P.queue.length){P=null;nowWord=null;stopVoice();keepAwake(false);document.body.classList.remove("drill");show("scrEnd");refreshBoards();return}
   P.cur=P.queue.shift();P.cur.missed=false;P.lock=false;
   $("drillLeft").textContent=`還剩 ${P.queue.length+1} 題`;
   P.cur.opts=makeOpts(P.cur.w,P.pool);
