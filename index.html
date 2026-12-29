@@ -347,6 +347,8 @@ function eqRows(key){
   const b=eq.board[key];
   return b&&Array.isArray(b.rows)?b.rows.concat(b.me&&!b.rows.some(r=>r.is_me)?[b.me]:[]).map(r=>({id:"r"+r.rank,rank:r.rank,name:r.name+gradeName(r.grade),correct:r.correct,total:r.total,acc:r.total?Math.round(r.correct/r.total*100):0,me:!!r.is_me})):[];
 }
+/* English Quest 裡：排行榜每 10 秒重讀一次（站長 2026-12-29「是可以看到即時的排行榜嗎」）；作答中不讀，免得搶 60 秒的時間 */
+if(EQ)setInterval(()=>{if(eq.ready&&!document.hidden&&!(G&&!G.over))eqPost({t:"board",level:S.level,mode:S.mode})},10000);
 /* English Quest 裡：從老師派的任務卡進來＝範圍和題目方式照老師設定的，不能改（沒有「換範圍」）；從上面的按鈕進來＝自由練習，自己選 */
 function eqLock(l){
   const on=!!(l&&DATA[l.level]&&(l.mode==="en"||l.mode==="zh"));
