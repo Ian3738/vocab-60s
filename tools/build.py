@@ -6,7 +6,7 @@ def fix(lst,m):
 # 300
 a=[]
 for e,z in d['300']:
-    if e.startswith('CD'): e,z='CD','CD 唱片'
+    if e.startswith('CD') and e!='CD': e,z='CD','CD 唱片'   # 舊表的寫法；站長更新後的表已經是 CD＋她寫的中文
     if e=='he is/she is': z='他是／她是'
     a.append((e,z))
 assert len(a)==300
@@ -18,6 +18,9 @@ txt=open(f'{S}/600.txt',encoding='utf8').read()
 pat=_r.compile(r"(?<![\w（(])(\d{1,3})\.?[ \t]+([A-Za-z][A-Za-z .'/’\-]*?)[ \t]+([^\x00-\x7f][^ \t\n]*(?: ?[^\x00-\x7f\s][^ \t\n]*)*)")
 for m in pat.finditer(txt): b[int(m.group(1))]=(m.group(2).strip(),m.group(3).strip())
 b[128]=('department store','百貨公司'); b[161]=('elementary school','小學'); b[397]=('police officer','警察'); b[548]=('T-shirt','T 恤')
+# 2026-12-29 站長更新過的 600 字表（更新/國小600單字.docx）已經整理成 words.json 的 600：有 600 筆就用它
+if len(d.get('600',[]))==600:
+    b={i+1:(e,('T 恤' if e=='T-shirt' else z)) for i,(e,z) in enumerate(d['600'])}
 assert all(b.values()) and len(b)==600
 b=[(e.replace('’',"'"),z) for e,z in (b[i] for i in range(1,601))]
 # 1200：括號裡的變化形不出題，只留主要寫法
